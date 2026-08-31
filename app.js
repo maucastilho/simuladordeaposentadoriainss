@@ -381,52 +381,91 @@ async function aoSubmeter(e) {
   const btn = document.getElementById('btn-simular');
   btn.disabled = true;
   btn.querySelector('.btn-text').textContent = 'Calculando...';
+  // Remove erro anterior
+  removerErroForm();
   try {
     const p = coletarParams();
     executarSimulacao(p);
   } catch(err) {
-    alert('Erro: ' + err.message);
+    mostrarErroForm(err.message);
   } finally {
     btn.disabled = false;
     btn.querySelector('.btn-text').textContent = 'Simular agora';
   }
 }
 
+/* Exibe erro diretamente no formulário — sem depender de alert() */
+function mostrarErroForm(msg) {
+  removerErroForm();
+  const div = document.createElement('div');
+  div.id        = 'form-erro';
+  div.className = 'form-erro-box';
+  div.setAttribute('role', 'alert');
+  div.innerHTML = `<strong>⚠ Atenção:</strong> ${msg}`;
+  const btn = document.getElementById('btn-simular');
+  btn.parentNode.insertBefore(div, btn);
+  div.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  // Anuncia para leitores de tela
+  const sr = document.getElementById('sr-live');
+  if (sr) sr.textContent = 'Erro no formulário: ' + msg;
+}
+
+function removerErroForm() {
+  const el = document.getElementById('form-erro');
+  if (el) el.remove();
+}
+
 function coletarParams() {
   const adv = AppState.modoForm === 'avancado';
-  const n   = id => parseFloat(document.getElementById(id)?.value) || 0;
-  const i   = id => parseInt(document.getElementById(id)?.value, 10);
+  const n   = id => { const el = document.getElementById(id); return el ? (parseFloat(el.value) || 0) : 0; };
+  const i   = id => { const el = document.getElementById(id); return el ? (parseInt(el.value, 10) || 0) : 0; };
 
   const idadeAtual         = i('idade-atual');
   const idadeAposentadoria = i('idade-apo');
   const aporteMensal       = n('aporte-mensal');
-  const valorInicial       = adv ? n('aporte-inicial')  : 0;
-  const reajusteAnual      = adv ? n('reajuste-anual')  : 0;
-  const taxaAdmin          = adv ? n('taxa-admin')       : 0.5; // padrão razoável no simples
-  const salarioMedio       = adv ? n('salario-medio')   : 0;
-  const saqueMensal        = adv ? n('saque-mensal')    : aporteMensal * 0.8;
-  const taxaRetirada       = adv ? n('taxa-retirada')   : 8;
+  const valorInicial       = adv ? n('aporte-inicial') : 0;
+  const reajusteAnual      = adv ? n('reajuste-anual') : 0;
+  const salarioMedio       = adv ? n('salario-medio')  : 0;
+  const saqueMensal        = adv ? n('saque-mensal')   : Math.max(aporteMensal * 0.8, 1000);
+  const taxaRetirada       = adv ? n('taxa-retirada')  : 8;
 
-  // Taxa: no modo simples usa Selic se disponível, senão usa o campo
+  // Taxa bruta: usa Selic se disponível, depois o campo, depois 12% como fallback seguro
   let taxaAnual = n('taxa-anual');
-  if (!taxaAnual || taxaAnual <= 0) taxaAnual = 12;
+  if (!taxaAnual || taxaAnual <= 0) {
+    taxaAnual = AppState.selicInfo ? AppState.selicInfo.anualizado : 12;
+    // Atualiza o campo visualmente
+    const el = document.getElementById('taxa-anual');
+    if (el) el.value = taxaAnual.toFixed(2);
+  }
 
+  // Taxa admin: no modo simples é 0 (sem taxa — referência Tesouro Direto)
+  // No modo avançado usa o campo. Garante que nunca seja >= taxaAnual
+  const taxaAdminRaw = adv ? n('taxa-admin') : 0;
+  const taxaAdmin    = Math.min(taxaAdminRaw, taxaAnual * 0.5); // nunca passa de 50% da bruta
+
+  // Inflação
   let inflacaoAnual = AppState.inflacaoModo === 'api' && AppState.ipcaInfo
     ? AppState.ipcaInfo.acumulado12m
     : (n('inflacao-manual') || 5.0);
+  if (!inflacaoAnual || inflacaoAnual <= 0) inflacaoAnual = 5.0;
 
-  if (!idadeAtual || !idadeAposentadoria) throw new Error('Informe as idades.');
-  if (idadeAposentadoria <= idadeAtual)   throw new Error('Aposentadoria deve ser após a idade atual.');
-  if (taxaAnual <= 0)                     throw new Error('Taxa de juros inválida.');
-  if (taxaAdmin >= taxaAnual)             throw new Error('Taxa de administração ≥ taxa de juros.');
-  if (aporteMensal === 0 && valorInicial === 0) throw new Error('Informe pelo menos um aporte.');
+  // Validações com mensagens claras
+  if (!idadeAtual || idadeAtual < 10)      throw new Error('Informe sua idade atual.');
+  if (!idadeAposentadoria)                  throw new Error('Informe a idade desejada de aposentadoria.');
+  if (idadeAposentadoria <= idadeAtual)     throw new Error(`A aposentadoria (${idadeAposentadoria} anos) deve ser após sua idade atual (${idadeAtual} anos).`);
+  if (idadeAposentadoria - idadeAtual < 2)  throw new Error('O prazo mínimo para simulação é de 2 anos.');
+  if (aporteMensal <= 0 && valorInicial <= 0) throw new Error('Informe quanto você consegue poupar por mês (campo obrigatório).');
 
-  return { idadeAtual, idadeAposentadoria, valorInicial, aporteMensal,
+  return {
+    idadeAtual, idadeAposentadoria,
+    valorInicial, aporteMensal,
     reajusteAnual, taxaAnual, taxaAdmin, inflacaoAnual,
-    irModo: AppState.irModo, salarioMedio, saqueMensal, taxaRetirada,
-    regimeId: AppState.regimeId,
+    irModo:    AppState.irModo,
+    salarioMedio, saqueMensal, taxaRetirada,
+    regimeId:  AppState.regimeId,
     produtoId: AppState.produtoId,
-    sexo: AppState.sexo };
+    sexo:      AppState.sexo,
+  };
 }
 
 function executarSimulacao(params) {

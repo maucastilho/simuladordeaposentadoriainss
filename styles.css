@@ -232,6 +232,11 @@ body.light-mode .site-header{background:rgba(244,245,247,.93)}
   color:var(--text-muted);font-size:.8rem;font-weight:500;cursor:pointer;transition:var(--transition)}
 .btn-cenarios:hover{border-color:var(--gold);color:var(--gold);background:var(--gold-glow)}
 
+/* Caixa de erro inline no formulário */
+.form-erro-box{background:rgba(232,96,90,.12);border:1px solid rgba(232,96,90,.4);
+  border-radius:var(--radius-sm);padding:10px 14px;font-size:.82rem;color:var(--rose);
+  margin-bottom:10px;line-height:1.5;animation:fadeSlideIn .2s ease}
+
 /* Tooltip */
 .tooltip-popup{position:fixed;z-index:9999;background:var(--bg-4);border:1px solid var(--border-hi);
   border-radius:var(--radius-sm);padding:7px 11px;font-size:.72rem;color:var(--text);
