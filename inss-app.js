@@ -6,7 +6,7 @@
 /* ── Estado do módulo INSS ──────────────────────────────────── */
 const INSSState = {
   sexo:           'M',
-  perfilId:       'clt_autonomo',
+  perfilId:       'clt',
   transicao:      false,
   regraTransicao: 'pontos',
   ultimoResultado: null,
@@ -37,13 +37,7 @@ function inicializarFormINSS() {
   // Transição
   configurarToggleINSS('inss-transicao', val => {
     INSSState.transicao = val === 'sim';
-    document.getElementById('inss-regra-transicao-field').style.display =
-      INSSState.transicao ? '' : 'none';
   });
-
-  // Regra de transição
-  const regraEl = document.getElementById('inss-regra-trans');
-  if (regraEl) regraEl.addEventListener('change', e => { INSSState.regraTransicao = e.target.value; });
 
   // Salário → hint de contribuição
   document.getElementById('inss-salario').addEventListener('input', atualizarContribHint);
@@ -54,10 +48,14 @@ function inicializarFormINSS() {
 }
 
 function configurarToggleINSS(id, cb) {
-  document.querySelectorAll(`#${id} .toggle-btn`).forEach(btn => {
+  document.querySelectorAll(`#${id} .seg-btn`).forEach(btn => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll(`#${id} .toggle-btn`).forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
+      document.querySelectorAll(`#${id} .seg-btn`).forEach(b => {
+        b.classList.remove('seg-btn--active');
+        b.setAttribute('aria-pressed', 'false');
+      });
+      btn.classList.add('seg-btn--active');
+      btn.setAttribute('aria-pressed', 'true');
       cb(btn.dataset.val);
     });
   });
@@ -70,11 +68,20 @@ function atualizarPerfilInfo() {
 }
 
 function atualizarContribHint() {
+  INSSState.perfilId = document.getElementById('inss-perfil')?.value || INSSState.perfilId;
   const sal   = parseFloat(document.getElementById('inss-salario').value) || 0;
   const hint  = document.getElementById('inss-contrib-hint');
-  if (!hint || sal === 0) return;
+  if (!hint) return;
+  if (sal === 0) {
+    hint.textContent = 'Informe o salário para estimar a contribuição.';
+    return;
+  }
   const c = calcularContribMensal(sal, INSSState.perfilId);
-  hint.textContent = `Contribuição mensal: ${formatarMoeda(c.contrib)} (${formatarPercent(c.aliquotaEfetiva * 100)} ef. — ${c.tipo})`;
+  if (c.contrib <= 0) {
+    hint.textContent = `Contribuição mensal: ${c.tipo}.`;
+    return;
+  }
+  hint.textContent = `Contribuição mensal: ${formatarMoeda(c.contrib)} (${formatarPercent(c.aliquotaEfetiva * 100)} ef. - ${c.tipo})`;
 }
 
 /* ── Submit ─────────────────────────────────────────────────── */
@@ -93,25 +100,37 @@ async function aoSubmeterINSS(e) {
     alert('Erro: ' + err.message);
   } finally {
     btn.disabled = false;
-    btn.querySelector('.btn-text').textContent = 'Calcular aposentadoria';
+    btn.querySelector('.btn-text').textContent = 'Calcular minha aposentadoria';
   }
 }
 
 function coletarParamsINSS() {
   const n = id => parseFloat(document.getElementById(id)?.value) || 0;
   const i = id => parseInt(document.getElementById(id)?.value, 10);
-  const regraEl = document.getElementById('inss-regra-trans');
+  const idadeAtual = i('inss-idade-atual');
+  const idadeAposentadoria = i('inss-idade-apo');
+  const salarioAtual = n('inss-salario');
+  const perfilId = document.getElementById('inss-perfil')?.value || INSSState.perfilId;
+  INSSState.perfilId = perfilId;
+
+  if (!idadeAtual || !idadeAposentadoria) {
+    throw new Error('Preencha sua idade e a idade em que pretende se aposentar.');
+  }
+  if (salarioAtual <= 0) {
+    throw new Error('Preencha o salário bruto mensal.');
+  }
 
   return {
-    idadeAtual:       i('inss-idade-atual'),
-    idadeAposentadoria: i('inss-idade-apo'),
+    idadeAtual,
+    idadeAposentadoria,
     sexo:             INSSState.sexo,
-    perfilId:         INSSState.perfilId,
-    salarioAtual:     n('inss-salario'),
+    perfilId,
+    salarioAtual,
     mediaContrib:     n('inss-media-contrib'),
+    rendaDesejada:    n('inss-renda-desejada'),
     anosJaContrib:    n('inss-anos-contrib'),
     estaEmTransicao:  INSSState.transicao,
-    regraTransicao:   regraEl ? regraEl.value : 'pontos',
+    regraTransicao:   'pontos',
     anoAtual:         new Date().getFullYear(),
   };
 }
@@ -122,6 +141,7 @@ function renderizarResultadosINSS(r, params) {
   document.getElementById('inss-result-cards').style.display = '';
 
   renderizarKPIsINSS(r, params);
+  renderizarComplementoINSS(r, params);
   renderizarElegibilidade(r);
   renderizarRetornoINSS(r, params);
   renderizarTabelaCenarios(r);
@@ -135,6 +155,50 @@ function renderizarResultadosINSS(r, params) {
 }
 
 /* ── KPIs ───────────────────────────────────────────────────── */
+function renderizarComplementoINSS(r, params) {
+  const card = document.getElementById('inss-complemento-card');
+  const el = document.getElementById('inss-complemento-content');
+  if (!card || !el) return;
+
+  const meta = params.rendaDesejada || 0;
+  if (meta <= 0) {
+    card.style.display = 'none';
+    return;
+  }
+
+  const beneficio = r.beneficio.beneficioLiquido || r.beneficio.beneficioBruto || 0;
+  const diferenca = Math.max(0, meta - beneficio);
+  const sobra = Math.max(0, beneficio - meta);
+  const pct = meta > 0 ? Math.min(100, (beneficio / meta) * 100) : 0;
+
+  card.style.display = '';
+  el.innerHTML = `
+    <div class="meta-renda">
+      <div class="meta-renda-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct.toFixed(0)}">
+        <span style="width:${pct.toFixed(1)}%"></span>
+      </div>
+      <div class="meta-renda-grid">
+        <div class="report-item">
+          <div class="report-item-label">Sua meta mensal</div>
+          <div class="report-item-value">${formatarMoeda(meta)}</div>
+        </div>
+        <div class="report-item">
+          <div class="report-item-label">INSS líquido estimado</div>
+          <div class="report-item-value">${formatarMoeda(beneficio)}</div>
+        </div>
+        <div class="report-item ${diferenca > 0 ? 'report-item--aviso' : 'report-item--destaque'}">
+          <div class="report-item-label">${diferenca > 0 ? 'Diferença mensal' : 'Sobra estimada'}</div>
+          <div class="report-item-value ${diferenca > 0 ? 'highlight-amber' : 'highlight-green'}">${formatarMoeda(diferenca > 0 ? diferenca : sobra)}</div>
+        </div>
+      </div>
+      <p class="meta-renda-text">
+        ${diferenca > 0
+          ? 'O benefício estimado não cobre sua meta. Essa diferença é o valor que precisaria vir de outra fonte de renda.'
+          : 'O benefício estimado cobre sua meta informada nesta simulação.'}
+      </p>
+    </div>`;
+}
+
 function renderizarKPIsINSS(r, params) {
   const retorno = calcularRetornoTotal(
     r.beneficio.beneficioBruto,
@@ -157,25 +221,29 @@ function renderizarKPIsINSS(r, params) {
     {
       label: 'Benefício Líquido (pós-IR)',
       value: formatarMoeda(r.beneficio.beneficioLiquido),
-      sub:   'Após tabela progressiva de IR',
+      sub:   'IR 2026 simplificado, sem deduções pessoais',
       cls:   'kpi-card--real',
     },
     {
       label: 'Contribuição Mensal Atual',
-      value: formatarMoeda(r.contrib.contrib),
-      sub:   `${formatarPercent(r.contrib.aliquotaEfetiva * 100)} efetivos — ${r.contrib.tipo}`,
+      value: r.contrib.contrib > 0 ? formatarMoeda(r.contrib.contrib) : 'Não estimada',
+      sub:   r.contrib.contrib > 0
+        ? `${formatarPercent(r.contrib.aliquotaEfetiva * 100)} efetivos - ${r.contrib.tipo}`
+        : r.contrib.tipo,
       cls:   '',
     },
     {
       label: 'Total Contribuído (estimado)',
-      value: formatarMoeda(r.totalContribPago),
-      sub:   `${r.totalAnosContrib} anos × ${formatarMoeda(r.contrib.contrib)}/mês`,
+      value: r.contrib.contrib > 0 ? formatarMoeda(r.totalContribPago) : 'Não estimado',
+      sub:   r.contrib.contrib > 0
+        ? `${r.totalAnosContrib} anos x ${formatarMoeda(r.contrib.contrib)}/mês`
+        : 'Depende do enquadramento e histórico rural',
       cls:   '',
     },
     {
-      label: 'Total a Receber (IBGE)',
+      label: 'Projeção Total Simples',
       value: formatarMoeda(retorno.totalReceber),
-      sub:   `Expectativa de vida: ${retorno.idadeEsperada.toFixed(0)} anos (sobrevida: ${retorno.sobrevida}a)`,
+      sub:   `Sobrevida aproximada: ${retorno.sobrevida} anos após aposentar`,
       cls:   'kpi-card--juros',
     },
     {
@@ -226,12 +294,12 @@ function renderizarRetornoINSS(r, params) {
   );
 
   const itens = [
-    { label: 'Expectativa de vida (IBGE 2023)', value: `${retorno.idadeEsperada.toFixed(0)} anos (sobrevida: ${retorno.sobrevida} anos após aposentadoria)` },
+    { label: 'Sobrevida aproximada', value: `${retorno.sobrevida} anos após a aposentadoria` },
     { label: 'Total de meses recebendo',        value: `${retorno.sobrevida * 12} meses` },
-    { label: 'Total a receber (nominal)',        value: formatarMoeda(retorno.totalReceber), destaque: true },
-    { label: 'Total contribuído (estimado)',     value: formatarMoeda(r.totalContribPago) },
-    { label: 'Retorno sobre o contribuído',     value: formatarMoeda(retorno.retornoTotal), destaque: retorno.retornoTotal > 0 },
-    { label: 'Multiplicador',                   value: `${retorno.multiplicador.toFixed(2)}× o que você contribuiu` },
+    { label: 'Total nominal projetado',          value: formatarMoeda(retorno.totalReceber), destaque: true },
+    { label: 'Total contribuído (estimado)',     value: r.contrib.contrib > 0 ? formatarMoeda(r.totalContribPago) : 'Não estimado' },
+    { label: 'Diferença projetada',              value: r.contrib.contrib > 0 ? formatarMoeda(retorno.retornoTotal) : 'Não estimada', destaque: retorno.retornoTotal > 0 && r.contrib.contrib > 0 },
+    { label: 'Multiplicador',                    value: r.contrib.contrib > 0 ? `${retorno.multiplicador.toFixed(2)}x o que você contribuiu` : 'Não estimado' },
     { label: 'Observação INSS',                 value: r.beneficio.obs },
   ];
 
@@ -244,8 +312,8 @@ function renderizarRetornoINSS(r, params) {
         </div>`).join('')}
     </div>
     <p style="font-size:.7rem;color:var(--text-dim);margin-top:10px">
-      ⚠ O retorno total é uma estimativa baseada na expectativa de vida do IBGE 2023 e no benefício atual sem reajustes futuros.
-      Na prática o benefício é reajustado anualmente pelo INPC.
+      Esta projeção usa uma sobrevida aproximada e o benefício atual sem reajustes futuros.
+      Na prática, o benefício pode ser reajustado anualmente e o valor oficial depende do CNIS.
     </p>`;
 }
 
@@ -270,7 +338,7 @@ function renderizarGraficoCenarios(r) {
   if (INSSState.chartCenarios) { INSSState.chartCenarios.destroy(); }
   const ctx   = document.getElementById('inss-chart').getContext('2d');
   const dados = r.cenarios;
-  const isDark = !document.body.classList.contains('light-mode');
+  const isDark = !document.body.classList.contains('light');
   const grid  = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.07)';
   const muted = isDark ? '#7a7f91' : '#5a5f72';
 
@@ -323,7 +391,7 @@ function renderizarGraficoProjecao(r) {
   if (INSSState.chartProjecao) { INSSState.chartProjecao.destroy(); }
   const ctx   = document.getElementById('inss-projecao-chart').getContext('2d');
   const dados = r.projecaoAnual;
-  const isDark = !document.body.classList.contains('light-mode');
+  const isDark = !document.body.classList.contains('light');
   const grid  = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.07)';
   const muted = isDark ? '#7a7f91' : '#5a5f72';
 

@@ -3,916 +3,454 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0c0d10" />
-  <meta name="description" content="Simulador de aposentadoria com IPCA, Selic, IR, INSS, regimes previdenciários e guia educativo." />
-  <title>SimulaAposentadoria — Planejamento Financeiro</title>
+  <meta name="theme-color" content="#0f1117" />
+  <meta name="description" content="Simule uma estimativa da sua aposentadoria pelo INSS — gratuito, sem cadastro." />
+  <title>SimulaAposentadoria</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <a href="#main-content" class="skip-link">Pular para o conteúdo principal</a>
-
-  <div class="bg-grid" aria-hidden="true"></div>
-  <div class="bg-glow" aria-hidden="true"></div>
+  <a href="#conteudo-principal" class="skip-link">Pular para o conteúdo</a>
+  <div id="sr-live" aria-live="polite" aria-atomic="true" class="sr-only"></div>
 
   <!-- ══ HEADER ══════════════════════════════════════════════ -->
-  <header class="site-header">
-    <div class="container header-inner">
-      <div class="logo">
-        <span class="logo-icon">◈</span>
-        <span class="logo-text">Simula<em>Aposentadoria</em></span>
+  <header class="header" role="banner">
+    <div class="header-inner">
+      <div class="header-left">
+        <button class="hbtn hbtn--ghost" id="btn-menu" aria-label="Abrir informações" aria-expanded="false" aria-controls="info-drawer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+          <span class="hbtn-label">Menu</span>
+        </button>
+        <button class="hbtn hbtn--ghost" id="btn-header-home" type="button" onclick="navegarPara('inicio')" aria-label="Voltar para a tela inicial" hidden>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          <span class="hbtn-label">Voltar</span>
+        </button>
       </div>
-      <nav class="main-nav" role="tablist" aria-label="Navegação principal">
-        <button class="nav-tab active" data-page="simular" role="tab" aria-selected="true" aria-controls="page-simular">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-          Simular
+      <div class="logo">
+        <div class="logo-mark" aria-hidden="true">◈</div>
+        <span class="logo-name">Simula<strong>Aposentadoria</strong></span>
+      </div>
+      <!-- Ações do header -->
+      <div class="header-actions">
+        <button class="hbtn hbtn--ghost" id="btn-theme" aria-label="Alternar tema claro/escuro" title="Alternar tema">
+          <svg id="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg id="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
         </button>
-        <button class="nav-tab" data-page="guia" role="tab" aria-selected="false" aria-controls="page-guia">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-          Aposentadoria BR
-        </button>
-        <button class="nav-tab" data-page="inss" role="tab" aria-selected="false" aria-controls="page-inss">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-          Simul. INSS
-        </button>
-        <button class="nav-tab" data-page="video" role="tab" aria-selected="false" aria-controls="page-video">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
-          Como Usar
-        </button>
-      </nav>
-      <div class="header-right">
-        <span id="ipca-badge" class="badge badge--loading"><span class="badge-dot"></span><span id="ipca-label">IPCA...</span></span>
-        <span id="selic-badge" class="badge badge--loading"><span class="badge-dot"></span><span id="selic-label">Selic...</span></span>
-        <button class="btn-icon" id="btn-theme" title="Alternar tema" aria-label="Alternar modo claro/escuro">
-          <svg id="icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-          <svg id="icon-sun"  width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-        </button>
-        <button class="btn-qr" id="btn-qr" title="Compartilhar via QR Code">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="3" height="3"/><rect x="18" y="14" width="3" height="3"/><rect x="14" y="18" width="3" height="3"/><rect x="18" y="18" width="3" height="3"/></svg>
-          <span class="btn-qr-label">Compartilhar</span>
+        <button class="hbtn hbtn--primary" id="btn-qr" aria-label="Compartilhar via QR Code">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="3" height="3"/><rect x="18" y="14" width="3" height="3"/><rect x="14" y="18" width="3" height="3"/><rect x="18" y="18" width="3" height="3"/></svg>
+          <span class="hbtn-label">Compartilhar</span>
         </button>
       </div>
     </div>
   </header>
 
-  <!-- ══ MODAL QR ═════════════════════════════════════════════ -->
-  <div class="modal-overlay" id="qr-modal" role="dialog" aria-modal="true" aria-labelledby="qr-title">
-    <div class="modal-box">
-      <div class="modal-header"><h2 class="modal-title" id="qr-title">Compartilhar simulador</h2><button class="modal-close" id="qr-close" aria-label="Fechar modal de QR Code">✕</button></div>
-      <p class="modal-sub">Escaneie com a câmera do celular para abrir o simulador e fazer sua própria simulação.</p>
-      <div class="qr-wrap" id="qr-wrap"></div>
-      <div class="qr-url" id="qr-url-text"></div>
-      <div class="qr-actions"><button class="btn-copy-url" id="btn-copy-url">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-        Copiar link
-      </button></div>
-    </div>
-  </div>
-
-  <!-- ══ MODAL CENÁRIOS ═══════════════════════════════════════ -->
-  <div class="modal-overlay" id="cenarios-modal" role="dialog" aria-modal="true" aria-labelledby="cenarios-title">
-    <div class="modal-box modal-box--wide">
-      <div class="modal-header"><h2 class="modal-title" id="cenarios-title">Comparar Cenários</h2><button class="modal-close" id="cenarios-close" aria-label="Fechar comparação de cenários">✕</button></div>
-      <p class="modal-sub">Compare até 3 simulações lado a lado.</p>
-      <div id="cenarios-content"></div>
-      <div class="cenarios-actions">
-        <button class="btn-salvar-cenario" id="btn-salvar-cenario">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-          Salvar simulação atual
-        </button>
-        <button class="btn-limpar-cenarios" id="btn-limpar-cenarios">Limpar todos</button>
+  <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+  <aside class="info-drawer" id="info-drawer" aria-labelledby="drawer-title" aria-hidden="true">
+    <div class="drawer-head">
+      <div>
+        <span class="drawer-kicker">Menu de apoio</span>
+        <h2 id="drawer-title">Informações da aposentadoria</h2>
       </div>
+      <button class="modal-x" id="drawer-close" aria-label="Fechar menu">✕</button>
+    </div>
+
+    <div class="drawer-actions">
+      <button class="btn-outline" type="button" data-drawer-page="inicio">Início</button>
+      <button class="btn-primary" type="button" data-drawer-page="inss">Ir para simulação</button>
+    </div>
+
+    <details class="drawer-section">
+      <summary>Como funciona a aposentadoria no Brasil</summary>
+      <p>A aposentadoria pública é paga pela Previdência Social. Para a maior parte dos trabalhadores, o cálculo passa pelo INSS, tempo de contribuição, idade mínima e média salarial.</p>
+    </details>
+
+    <details class="drawer-section">
+      <summary>Como funciona o sistema</summary>
+      <p>O sistema estima quanto você pode receber pelo INSS com os dados informados. Depois compara esse valor com a renda mensal que você gostaria de ter.</p>
+    </details>
+
+    <details class="drawer-section">
+      <summary>Regras de aposentadoria</summary>
+      <p>O simulador prioriza as regras permanentes do RGPS e mostra regras gerais de transição para quem já contribuía antes da reforma previdenciária de 2019.</p>
+      <ul>
+        <li>Idade mínima por perfil</li>
+        <li>Tempo mínimo de contribuição</li>
+        <li>Regra de pontos</li>
+        <li>Idade progressiva</li>
+      </ul>
+    </details>
+
+    <details class="drawer-section">
+      <summary>Quais dados preciso informar</summary>
+      <p>Tipo de trabalhador, sexo, idade atual, idade em que pretende se aposentar, anos já contribuídos, salário bruto e média salarial de contribuição.</p>
+    </details>
+
+    <details class="drawer-section">
+      <summary>Por que existe renda desejada?</summary>
+      <p>Esse campo não aumenta o benefício do INSS. Ele serve para comparar o benefício estimado com o valor que você gostaria de receber por mês e indicar se há uma diferença a complementar.</p>
+    </details>
+
+    <details class="drawer-section">
+      <summary>Valores usados em 2026</summary>
+      <p>O sistema usa os principais valores legais de referência para as simulações de 2026.</p>
+      <ul>
+        <li>Teto INSS 2026: R$ 8.475,55</li>
+        <li>Salário mínimo 2026: R$ 1.621,00</li>
+        <li>MEI: contribuição de 5% sobre o salário mínimo</li>
+        <li>Contribuinte individual: plano normal de 20%</li>
+        <li>Imposto de Renda: tabela mensal de 2026 sem deduções pessoais</li>
+      </ul>
+    </details>
+
+    <details class="drawer-section">
+      <summary>Como interpretar o resultado</summary>
+      <p>O benefício bruto é a estimativa antes do Imposto de Renda. O benefício líquido é o valor aproximado após IR. A diferença mensal mostra quanto faltaria para atingir sua meta de renda.</p>
+    </details>
+
+    <details class="drawer-section">
+      <summary>Gráficos e comparativos</summary>
+      <p>Os gráficos mostram o efeito de se aposentar em idades diferentes. Eles servem para entender tendências, não para escolher investimento ou reserva.</p>
+    </details>
+
+    <details class="drawer-section">
+      <summary>Abrir no celular</summary>
+      <p>Use o QR Code da página inicial ou o botão Compartilhar para abrir este simulador no celular.</p>
+    </details>
+
+    <details class="drawer-section">
+      <summary>Limitações da simulação</summary>
+      <p>O resultado é uma estimativa educacional. O valor real depende do CNIS, vínculos, salários registrados, regras aplicáveis e análise oficial do INSS. Pedágios de 50% e 100% exigem saber a situação exata em 13/11/2019 e não são calculados nesta versão.</p>
+    </details>
+
+    <div class="drawer-note">
+      Estimativa educacional. O benefício real depende do CNIS e das regras aplicáveis ao seu caso.
+    </div>
+  </aside>
+
+  <!-- ══ MODAL QR ════════════════════════════════════════════ -->
+  <div class="modal" id="qr-modal" role="dialog" aria-modal="true" aria-labelledby="qr-title" hidden>
+    <div class="modal-card">
+      <div class="modal-top">
+        <h2 id="qr-title">Compartilhar</h2>
+        <button class="modal-x" id="qr-close" aria-label="Fechar">✕</button>
+      </div>
+      <p class="modal-desc">Aponte a câmera do celular para acessar o simulador.</p>
+      <div class="qr-box" id="qr-wrap"></div>
+      <div class="qr-url-txt" id="qr-url-text"></div>
+      <button class="btn-outline" id="btn-copy-url">Copiar link</button>
     </div>
   </div>
 
   <!-- ══════════════════════════════════════════════════════════
-       PÁGINA 1 — SIMULAR
+       INÍCIO
   ══════════════════════════════════════════════════════════════ -->
-  <div id="page-simular" class="page active">
-    <main class="container">
+  <div id="page-inicio" class="page page--active">
+    <main id="conteudo-principal">
 
-      <!-- Hero com benchmarks -->
-      <section class="hero">
-        <h1 class="hero-title">Quanto você vai ter<br/><em>na aposentadoria?</em></h1>
-        <p class="hero-sub">IPCA · Selic · IR · INSS · Regimes previdenciários — dados reais do Banco Central</p>
-        <div class="benchmark-row">
-          <div class="benchmark-chip"><span class="chip-label">Selic</span><span class="chip-val" id="chip-selic-val">—</span></div>
-          <div class="benchmark-chip"><span class="chip-label">IPCA 12m</span><span class="chip-val" id="chip-ipca-val">—</span></div>
-          <div class="benchmark-chip"><span class="chip-label">Juro real</span><span class="chip-val" id="chip-juro-real-val">—</span></div>
-          <div class="benchmark-chip chip-source"><span class="chip-label">Fonte</span><span class="chip-val">BCB/SGS</span></div>
+      <!-- Hero -->
+      <section class="hero-landing">
+        <div class="hero-landing-inner">
+          <h1 class="hero-landing-title">
+            Descubra quanto pode receber<br/>
+            <span class="gradient-text">na aposentadoria</span>
+          </h1>
+          <p class="hero-landing-sub">
+            Simule em segundos uma estimativa do seu benefício pelo INSS.
+            Compare com a renda que você gostaria de ter e veja se existe diferença.
+          </p>
+          <div class="hero-btns">
+            <button class="btn-hero-primary" onclick="navegarPara('inss')">
+              Calcular minha aposentadoria
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="hero-visual" aria-hidden="true">
+          <div class="hero-card-preview">
+            <div class="hcp-label">O que o sistema calcula</div>
+            <div class="hcp-list">
+              <div>
+                <span>INSS</span>
+                <strong>benefício público</strong>
+              </div>
+              <div>
+                <span>Diferença</span>
+                <strong>quanto falta para sua meta</strong>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
-      <div class="main-layout">
-
-        <!-- ── FORMULÁRIO ── -->
-        <aside class="form-panel">
-
-          <!-- Modo Simples / Avançado -->
-          <div class="mode-switcher">
-            <button class="mode-btn active" id="mode-simples" data-mode="simples" aria-pressed="true">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-              Simples
-            </button>
-            <button class="mode-btn" id="mode-avancado" data-mode="avancado" aria-pressed="false">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
-              Avançado
-            </button>
+      <!-- QR Code para acesso pelo celular -->
+      <section class="section-qr-home" aria-labelledby="qr-home-title">
+        <div class="qr-home-card">
+          <div class="qr-home-copy">
+            <span class="qr-home-kicker">Acesso rápido</span>
+            <h2 id="qr-home-title">Aponte a câmera do celular</h2>
+            <p>Escaneie o QR Code para abrir o simulador no celular, sem cadastro.</p>
+            <div class="qr-home-url" id="qr-home-url"></div>
           </div>
-
-          <form id="simulation-form" autocomplete="off">
-
-            <!-- ── CAMPOS BÁSICOS (sempre visíveis) ── -->
-
-            <!-- Regime previdenciário -->
-            <div class="field regime-field">
-              <label for="regime">Regime / perfil profissional</label>
-              <select id="regime" class="select-input">
-                <option value="clt">CLT / Autônomo (RGPS)</option>
-                <option value="servidor">Servidor Público Federal (RPPS)</option>
-                <option value="professor">Professor (redução 5 anos)</option>
-                <option value="rural">Trabalhador Rural</option>
-                <option value="militar">Militar</option>
-              </select>
-              <span class="regime-info" id="regime-info"></span>
-            </div>
-
-            <div class="field">
-              <label for="sexo">Sexo <span style="font-size:.7rem;color:var(--text-dim)">(para INSS e expectativa de vida IBGE)</span></label>
-              <div class="toggle-group" id="sexo-toggle">
-                <button type="button" class="toggle-btn active" data-val="M">Masculino</button>
-                <button type="button" class="toggle-btn" data-val="F">Feminino</button>
-              </div>
-            </div>
-
-            <div class="field-row">
-              <div class="field">
-                <label for="idade-atual">Idade atual</label>
-                <div class="input-wrap">
-                  <input type="number" id="idade-atual" min="1" max="99" value="30" required />
-                  <span class="input-unit">anos</span>
-                </div>
-              </div>
-              <div class="field">
-                <label for="idade-apo">Aposentadoria</label>
-                <div class="input-wrap">
-                  <input type="number" id="idade-apo" min="1" max="99" value="65" required />
-                  <span class="input-unit">anos</span>
-                </div>
-              </div>
-            </div>
-            <div class="anos-badge" id="anos-badge">— anos até a aposentadoria</div>
-
-            <div class="field" style="margin-top:12px">
-              <label for="aporte-mensal">Quanto você consegue poupar por mês?</label>
-              <div class="input-wrap">
-                <span class="input-prefix">R$</span>
-                <input type="number" id="aporte-mensal" min="0" value="1000" step="50" required />
-              </div>
-            </div>
-
-            <!-- Indicador de meta reversa -->
-            <div class="meta-reversa" id="meta-reversa" style="display:none">
-              <span class="meta-label">Para atingir sua meta você precisa de</span>
-              <span class="meta-valor" id="meta-valor-display">—</span>
-              <span class="meta-label">por mês</span>
-            </div>
-
-            <!-- ── CAMPOS AVANÇADOS (ocultados no modo simples) ── -->
-            <div id="campos-avancados" style="display:none">
-
-              <div class="field adv-field">
-                <label for="aporte-inicial">Capital inicial já investido</label>
-                <div class="input-wrap">
-                  <span class="input-prefix">R$</span>
-                  <input type="number" id="aporte-inicial" min="0" value="10000" step="100" />
-                </div>
-              </div>
-
-              <div class="field adv-field">
-                <label for="reajuste-anual">
-                  Reajuste anual do aporte
-                  <button type="button" class="info-btn" data-tooltip="O aporte crescerá este % por ano — simula aumento de salário.">?</button>
-                </label>
-                <div class="input-wrap">
-                  <input type="number" id="reajuste-anual" min="0" max="30" value="0" step="0.5" />
-                  <span class="input-unit">% a.a.</span>
-                </div>
-              </div>
-
-              <div class="field adv-field">
-                <label for="produto-invest">Produto de investimento</label>
-                <select id="produto-invest" class="select-input">
-                  <option value="tesouro_selic">Tesouro Selic (mais seguro)</option>
-                  <option value="tesouro_ipca">Tesouro IPCA+ (proteção inflação)</option>
-                  <option value="cdb">CDB (banco)</option>
-                  <option value="lci_lca">LCI / LCA (isento IR)</option>
-                  <option value="fundo_rf">Fundo Renda Fixa (come-cotas)</option>
-                  <option value="fundo_multimercado">Fundo Multimercado (come-cotas)</option>
-                  <option value="previdencia_pgbl">Previdência PGBL</option>
-                  <option value="previdencia_vgbl">Previdência VGBL</option>
-                  <option value="poupanca">Poupança</option>
-                </select>
-                <span class="regime-info" id="produto-info"></span>
-              </div>
-
-              <div class="field adv-field">
-                <label for="taxa-anual">
-                  Taxa de juros bruta
-                  <button type="button" class="info-btn" data-tooltip="Taxa nominal ao ano. Convertida para mensal via (1+i)^(1/12)-1.">?</button>
-                </label>
-                <div class="input-wrap">
-                  <input type="number" id="taxa-anual" min="0" max="100" value="12" step="0.1" required />
-                  <span class="input-unit">% a.a.</span>
-                </div>
-                <span class="field-hint" id="taxa-mensal-hint" aria-live="polite"></span>
-                <div class="ref-btns" style="margin-top:6px">
-                  <span class="ref-label">Usar:</span>
-                  <button type="button" class="ref-btn" id="ref-selic">Selic</button>
-                  <button type="button" class="ref-btn" id="ref-cdi">CDI</button>
-                  <button type="button" class="ref-btn" id="ref-conservador">8%</button>
-                </div>
-              </div>
-
-              <div class="field adv-field">
-                <label for="taxa-admin">
-                  Taxa de administração
-                  <button type="button" class="info-btn" data-tooltip="Tesouro Direto ≈ 0,20%. Fundos: 0,5–2%. Subtraída da taxa bruta.">?</button>
-                </label>
-                <div class="input-wrap">
-                  <input type="number" id="taxa-admin" min="0" max="5" value="0.5" step="0.1" />
-                  <span class="input-unit">% a.a.</span>
-                </div>
-              </div>
-
-              <div class="field adv-field">
-                <label for="ir-info-label">Tributação <span style="font-size:.7rem;color:var(--text-dim)">(determinada pelo produto)</span></label>
-                <div class="info-box" id="ir-info-box" style="font-size:.78rem;">
-                  <span id="ir-info-text">Selecione um produto para ver a tributação aplicável.</span>
-                </div>
-              </div>
-
-              <div class="field adv-field">
-                <label for="inflacao-modo">Inflação</label>
-                <div class="toggle-group" id="inflacao-modo">
-                  <button type="button" class="toggle-btn active" data-val="api">IPCA real (BCB)</button>
-                  <button type="button" class="toggle-btn" data-val="manual">Manual</button>
-                </div>
-              </div>
-              <div class="field adv-field" id="inflacao-manual-field" style="display:none">
-                <div class="input-wrap">
-                  <input type="number" id="inflacao-manual" min="0" max="100" value="5" step="0.1" />
-                  <span class="input-unit">% a.a.</span>
-                </div>
-              </div>
-              <div class="field adv-field" id="inflacao-api-info">
-                <div class="info-box" id="inflacao-api-status">
-                  <span class="spinner" id="spinner-ipca"></span>
-                  <span id="inflacao-api-text">Buscando IPCA...</span>
-                </div>
-              </div>
-
-              <div class="field adv-field">
-                <label for="salario-medio">
-                  Salário médio (para INSS)
-                  <button type="button" class="info-btn" data-tooltip="Opcional. Estima seu benefício INSS. Teto 2025: R$ 8.157,41.">?</button>
-                </label>
-                <div class="input-wrap">
-                  <span class="input-prefix">R$</span>
-                  <input type="number" id="salario-medio" min="0" value="0" step="100" placeholder="0 = não calcular" />
-                </div>
-              </div>
-
-              <div class="field adv-field">
-                <label for="saque-mensal">Saque mensal na aposentadoria</label>
-                <div class="input-wrap">
-                  <span class="input-prefix">R$</span>
-                  <input type="number" id="saque-mensal" min="0" value="5000" step="100" />
-                </div>
-              </div>
-
-              <div class="field adv-field">
-                <label for="taxa-retirada">Taxa na fase de retirada</label>
-                <div class="input-wrap">
-                  <input type="number" id="taxa-retirada" min="0" max="30" value="8" step="0.1" />
-                  <span class="input-unit">% a.a.</span>
-                </div>
-              </div>
-
-              <!-- Meta reversa -->
-              <div class="field adv-field">
-                <label for="meta-patrimonio">
-                  Meta de patrimônio desejada
-                  <button type="button" class="info-btn" data-tooltip="Quanto você quer ter ao se aposentar. O sistema calcula o aporte necessário.">?</button>
-                </label>
-                <div class="input-wrap">
-                  <span class="input-prefix">R$</span>
-                  <input type="number" id="meta-patrimonio" min="0" value="0" step="10000" placeholder="0 = não usar" />
-                </div>
-              </div>
-
-            </div><!-- /campos-avancados -->
-
-            <button type="submit" class="btn-simular" id="btn-simular">
-              <span class="btn-text">Simular agora</span>
-              <span class="btn-arrow">→</span>
-            </button>
-
-            <button type="button" class="btn-cenarios" id="btn-abrir-cenarios">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="6" height="18" rx="1"/><rect x="9" y="3" width="6" height="18" rx="1"/><rect x="16" y="3" width="6" height="18" rx="1"/></svg>
-              Comparar cenários
-            </button>
-
-          </form>
-        </aside>
-
-        <!-- ── RESULTADOS ── -->
-        <section class="results-panel" id="results-panel">
-          <div class="empty-state" id="empty-state">
-            <div class="empty-icon">◈</div>
-            <p>Preencha os dados e clique em <strong>Simular agora</strong>.</p>
-            <p class="empty-tip">No modo <strong>Simples</strong> basta informar idade e quanto poupar por mês.</p>
-          </div>
-
-          <div class="result-cards" id="result-cards" style="display:none">
-
-            <!-- Indicador de saúde financeira -->
-            <div class="saude-card" id="saude-card">
-              <div class="saude-header">
-                <span class="saude-title">Saúde do plano</span>
-                <span class="saude-badge" id="saude-badge">—</span>
-              </div>
-              <div class="saude-bar-wrap">
-                <div class="saude-bar"><div class="saude-fill" id="saude-fill"></div></div>
-              </div>
-              <div class="saude-criterios" id="saude-criterios"></div>
-            </div>
-
-            <!-- KPIs -->
-            <div class="kpi-grid">
-              <div class="kpi-card kpi-card--primary">
-                <span class="kpi-label">Patrimônio Final Nominal</span>
-                <span class="kpi-value" id="kpi-patrimonio">—</span>
-              </div>
-              <div class="kpi-card kpi-card--real">
-                <span class="kpi-label">Patrimônio Real (hoje)</span>
-                <span class="kpi-value" id="kpi-real">—</span>
-                <span class="kpi-sub" id="kpi-real-sub"></span>
-              </div>
-              <div class="kpi-card kpi-card--liquido">
-                <span class="kpi-label">Patrimônio Líquido (pós-IR)</span>
-                <span class="kpi-value" id="kpi-liquido">—</span>
-                <span class="kpi-sub" id="kpi-ir-sub"></span>
-              </div>
-              <div class="kpi-card">
-                <span class="kpi-label">Total Investido</span>
-                <span class="kpi-value" id="kpi-investido">—</span>
-              </div>
-              <div class="kpi-card kpi-card--juros">
-                <span class="kpi-label">Total em Juros</span>
-                <span class="kpi-value" id="kpi-juros">—</span>
-                <span class="kpi-sub" id="kpi-juros-percent"></span>
-              </div>
-              <div class="kpi-card">
-                <span class="kpi-label">Renda Mensal Segura (3%/ano BR)</span>
-                <span class="kpi-value" id="kpi-renda">—</span>
-                <span class="kpi-sub" id="kpi-renda-sub">Referência brasileira conservadora</span>
-              </div>
-            </div>
-
-            <!-- INSS -->
-            <div class="inss-card" id="inss-card" style="display:none">
-              <div class="inss-header">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                Estimativa INSS
-              </div>
-              <div class="inss-grid">
-                <div class="inss-item"><span class="inss-label">Benefício estimado</span><span class="inss-value" id="inss-beneficio">—</span></div>
-                <div class="inss-item"><span class="inss-label">Renda privada + INSS</span><span class="inss-value highlight" id="inss-total">—</span></div>
-                <div class="inss-item"><span class="inss-label">% do salário médio</span><span class="inss-value" id="inss-percentual">—</span></div>
-              </div>
-              <p class="inss-aviso">⚠ Estimativa simplificada. Consulte um especialista previdenciário.</p>
-            </div>
-
-            <!-- Retirada -->
-            <div class="retirada-card" id="retirada-card" style="display:none">
-              <div class="retirada-header">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
-                Fase de Retirada
-              </div>
-              <div class="retirada-kpis" id="retirada-kpis"></div>
-              <div class="chart-wrap" style="height:190px;margin-top:12px"><canvas id="retirada-chart" role="img" aria-label="Gráfico da fase de retirada do patrimônio"></canvas></div>
-            </div>
-
-            <!-- Gráfico principal -->
-            <div class="chart-card">
-              <div class="chart-card-header">
-                <h3>Evolução do Patrimônio</h3>
-                <div class="chart-tabs">
-                  <button class="chart-tab active" data-chart="evolucao">Evolução</button>
-                  <button class="chart-tab" data-chart="composicao">Composição</button>
-                  <button class="chart-tab" data-chart="nominalVsReal">Real vs Nominal</button>
-                </div>
-              </div>
-              <div class="chart-wrap"><canvas id="main-chart" role="img" aria-label="Gráfico de evolução do patrimônio ao longo do tempo"></canvas></div>
-            </div>
-
-            <!-- Relatório -->
-            <div class="report-card">
-              <div class="report-header">
-                <h3>Relatório Completo</h3>
-                <div class="report-actions">
-                  <button class="btn-copy" id="btn-copy-report">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                    Copiar
-                  </button>
-                  <button class="btn-copy" id="btn-exportar-pdf">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-                    Salvar PDF
-                  </button>
-                  <input type="file" id="input-carregar-pdf" accept=".pdf" style="display:none" />
-                  <button class="btn-copy" id="btn-carregar-pdf" title="Carregar uma simulação salva anteriormente em PDF">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                    Carregar PDF
-                  </button>
-                </div>
-              </div>
-              <div id="report-content"></div>
-            </div>
-
-            <!-- Tabela -->
-            <div class="table-card">
-              <div class="table-header">
-                <h3>Projeção Anual</h3>
-                <span class="table-sub">Valores ao final de cada ano</span>
-              </div>
-              <div class="table-wrap">
-                <table id="projection-table">
-                  <thead><tr>
-                    <th>Ano</th><th>Idade</th><th>Aporte/mês</th>
-                    <th>Total Invest.</th><th>Patrimônio</th>
-                    <th>Valor Real</th><th>Juros Acum.</th>
-                  </tr></thead>
-                  <tbody id="projection-tbody"></tbody>
-                </table>
-              </div>
-            </div>
-
-          </div>
-        </section>
-      </div>
-    </main>
-  </div>
-
-  <!-- ══════════════════════════════════════════════════════════
-       PÁGINA 2 — APOSENTADORIA NO BRASIL
-  ══════════════════════════════════════════════════════════════ -->
-  <div id="page-guia" class="page">
-    <main class="container container--narrow">
-
-      <section class="guia-hero">
-        <h1 class="hero-title">Aposentadoria<br/><em>no Brasil</em></h1>
-        <p class="hero-sub">Guia atualizado com dados reais do Banco Central e legislação vigente (Reforma de 2019)</p>
-        <div class="guia-badges" id="guia-badges">
-          <div class="benchmark-chip"><span class="chip-label">Teto INSS 2025</span><span class="chip-val">R$ 8.157,41</span></div>
-          <div class="benchmark-chip"><span class="chip-label">Piso (Sal. Mín.)</span><span class="chip-val">R$ 1.518,00</span></div>
-          <div class="benchmark-chip"><span class="chip-label">Selic atual</span><span class="chip-val" id="guia-selic">—</span></div>
-          <div class="benchmark-chip"><span class="chip-label">IPCA 12m</span><span class="chip-val" id="guia-ipca">—</span></div>
-          <div class="benchmark-chip chip-source"><span class="chip-label">Atualizado</span><span class="chip-val" id="guia-data">—</span></div>
+          <div class="qr-home-code" id="qr-home-code" aria-label="QR Code para acessar o SimulaAposentadoria"></div>
         </div>
       </section>
 
-      <!-- Regimes -->
-      <div class="guia-section">
-        <h2 class="guia-h2">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          Regimes Previdenciários
-        </h2>
-        <div class="regime-cards">
-          <div class="regime-card">
-            <div class="regime-card-header rc-rgps">
-              <span class="rc-sigla">RGPS</span>
-              <span class="rc-nome">Regime Geral</span>
+            <!-- O que o sistema entrega -->
+      <section class="section-why">
+        <div class="section-inner">
+          <h2 class="section-title">O que você descobre aqui?</h2>
+          <p class="section-sub">Uma visão simples da sua aposentadoria pelo INSS.</p>
+          <div class="why-grid">
+            <div class="why-card">
+              <div class="why-icon" aria-hidden="true">01</div>
+              <h3>Benefício estimado</h3>
+              <p>Calcula uma estimativa do valor bruto e líquido que você poderia receber do INSS.</p>
             </div>
-            <div class="rc-body">
-              <p class="rc-quem">CLT, autônomos, MEI, domésticos</p>
-              <div class="rc-regras">
-                <div class="rc-regra"><span class="rc-label">Idade mín.</span><span class="rc-val">65H / 62M anos</span></div>
-                <div class="rc-regra"><span class="rc-label">Contribuição</span><span class="rc-val">≥ 15 anos</span></div>
-                <div class="rc-regra"><span class="rc-label">Alíquota</span><span class="rc-val">7,5% a 14%</span></div>
-                <div class="rc-regra"><span class="rc-label">Teto</span><span class="rc-val">R$ 8.157,41</span></div>
-                <div class="rc-regra"><span class="rc-label">Gestão</span><span class="rc-val">INSS / MPS</span></div>
+            <div class="why-card">
+              <div class="why-icon" aria-hidden="true">02</div>
+              <h3>Requisitos</h3>
+              <p>Mostra quais requisitos você já cumpre e o que ainda falta: idade mínima, tempo de contribuição e regra aplicável.</p>
+            </div>
+            <div class="why-card">
+              <div class="why-icon" aria-hidden="true">03</div>
+              <h3>Meta de renda</h3>
+              <p>Compara o benefício estimado com quanto você gostaria de receber por mês.</p>
+            </div>
+            <div class="why-card">
+              <div class="why-icon" aria-hidden="true">04</div>
+              <h3>Próximos passos</h3>
+              <p>Indica se a estimativa cobre sua meta ou se existe uma diferença a planejar.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+<!-- Como usar -->
+      <section class="section-steps">
+        <div class="section-inner">
+          <h2 class="section-title">Como simular em 3 passos</h2>
+          <div class="steps-row">
+            <div class="step-item">
+              <div class="step-circle">1</div>
+              <h3>Informe seu perfil</h3>
+              <p>Tipo de trabalhador, sexo, idade atual e idade em que pretende se aposentar.</p>
+            </div>
+            <div class="step-arrow" aria-hidden="true">→</div>
+            <div class="step-item">
+              <div class="step-circle">2</div>
+              <h3>Informe contribuição e salário</h3>
+              <p>Use seus anos de contribuição e salário médio para aproximar o cálculo.</p>
+            </div>
+            <div class="step-arrow" aria-hidden="true">→</div>
+            <div class="step-item">
+              <div class="step-circle">3</div>
+              <h3>Veja o resultado</h3>
+              <p>Veja benefício estimado, regras atendidas, gráficos e diferença para a renda desejada.</p>
+            </div>
+          </div>
+          <div class="rules-final">
+            <h3>Regras usadas na simulação</h3>
+            <div class="rules-final-grid">
+              <div>
+                <strong>Idade mínima</strong>
+                <span>Considera o perfil informado, como CLT, servidor público, professor, rural, MEI ou contribuinte individual.</span>
               </div>
-              <p class="rc-obs">Benefício calculado pela média de 100% dos salários desde jul/1994. Mínimo: 60% + 2% por ano acima de 20 anos.</p>
-            </div>
-          </div>
-
-          <div class="regime-card">
-            <div class="regime-card-header rc-rpps">
-              <span class="rc-sigla">RPPS</span>
-              <span class="rc-nome">Servidor Público</span>
-            </div>
-            <div class="rc-body">
-              <p class="rc-quem">Servidores federais, estaduais, municipais</p>
-              <div class="rc-regras">
-                <div class="rc-regra"><span class="rc-label">Idade mín.</span><span class="rc-val">65H / 62M anos</span></div>
-                <div class="rc-regra"><span class="rc-label">Serviço público</span><span class="rc-val">≥ 10 anos + 5 no cargo</span></div>
-                <div class="rc-regra"><span class="rc-label">Alíquota</span><span class="rc-val">14% (federal)</span></div>
-                <div class="rc-regra"><span class="rc-label">Compulsório</span><span class="rc-val">75 anos</span></div>
-                <div class="rc-regra"><span class="rc-label">Teto</span><span class="rc-val">Teto STF (R$ 46.366)</span></div>
+              <div>
+                <strong>Tempo de contribuição</strong>
+                <span>Compara os anos já contribuídos com o mínimo exigido para cada regra.</span>
               </div>
-              <p class="rc-obs">Desde 2013 existe o FUNPRESP (previdência complementar federal). Novos servidores têm benefício limitado ao teto do RGPS + FUNPRESP.</p>
-            </div>
-          </div>
-
-          <div class="regime-card">
-            <div class="regime-card-header rc-prof">
-              <span class="rc-sigla">PROF</span>
-              <span class="rc-nome">Professores</span>
-            </div>
-            <div class="rc-body">
-              <p class="rc-quem">Educação infantil, fundamental e médio</p>
-              <div class="rc-regras">
-                <div class="rc-regra"><span class="rc-label">Idade mín.</span><span class="rc-val">60H / 57M anos</span></div>
-                <div class="rc-regra"><span class="rc-label">Contribuição</span><span class="rc-val">≥ 25H / 20M anos</span></div>
-                <div class="rc-regra"><span class="rc-label">Redução</span><span class="rc-val">5 anos na idade e tempo</span></div>
-                <div class="rc-regra"><span class="rc-label">Exclusivo</span><span class="rc-val">Docência em sala de aula</span></div>
+              <div>
+                <strong>Regra de pontos</strong>
+                <span>Para quem contribuía antes da reforma de 2019, estima a soma de idade e contribuição.</span>
               </div>
-              <p class="rc-obs">Benefício da redução é exclusivo para quem exerce função de magistério em sala de aula. Diretores e coordenadores não têm direito.</p>
-            </div>
-          </div>
-
-          <div class="regime-card">
-            <div class="regime-card-header rc-rural">
-              <span class="rc-sigla">RURAL</span>
-              <span class="rc-nome">Trabalhador Rural</span>
-            </div>
-            <div class="rc-body">
-              <p class="rc-quem">Agricultores, pescadores, garimpeiros</p>
-              <div class="rc-regras">
-                <div class="rc-regra"><span class="rc-label">Idade mín.</span><span class="rc-val">60H / 55M anos</span></div>
-                <div class="rc-regra"><span class="rc-label">Contribuição</span><span class="rc-val">≥ 15 anos</span></div>
-                <div class="rc-regra"><span class="rc-label">Benefício mín.</span><span class="rc-val">1 salário mínimo</span></div>
-                <div class="rc-regra"><span class="rc-label">Redução</span><span class="rc-val">5 anos na idade</span></div>
+              <div>
+                <strong>Benefício estimado</strong>
+                <span>Aplica teto, salário mínimo, média salarial e IR mensal simplificado de 2026.</span>
               </div>
-              <p class="rc-obs">Segurado especial pode provar contribuição por meio de documentos rurais (notas de venda da produção, contratos, etc.) sem necessidade de carnê.</p>
             </div>
           </div>
-        </div>
-      </div>
-
-      <!-- Tabela de alíquotas INSS 2025 -->
-      <div class="guia-section">
-        <h2 class="guia-h2">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-          Tabela de Alíquotas INSS 2025
-        </h2>
-        <div class="table-wrap">
-          <table class="guia-table">
-            <thead><tr><th>Faixa salarial</th><th>Alíquota</th><th>Tipo</th></tr></thead>
-            <tbody>
-              <tr><td>Até R$ 1.518,00</td><td class="td-dest">7,5%</td><td>Progressiva</td></tr>
-              <tr><td>R$ 1.518,01 a R$ 2.793,88</td><td class="td-dest">9,0%</td><td>Progressiva</td></tr>
-              <tr><td>R$ 2.793,89 a R$ 4.190,83</td><td class="td-dest">12,0%</td><td>Progressiva</td></tr>
-              <tr><td>R$ 4.190,84 a R$ 8.157,41</td><td class="td-dest">14,0%</td><td>Progressiva</td></tr>
-              <tr><td>Acima do teto (R$ 8.157,41)</td><td class="td-muted">Não incide</td><td>—</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p class="guia-note">A alíquota é progressiva: cada faixa incide apenas sobre o valor dentro dela, não sobre o total.</p>
-      </div>
-
-      <!-- Tabela IR sobre investimentos -->
-      <div class="guia-section">
-        <h2 class="guia-h2">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-          IR sobre Investimentos — Tabela Regressiva
-        </h2>
-        <div class="table-wrap">
-          <table class="guia-table">
-            <thead><tr><th>Prazo da aplicação</th><th>Alíquota IR</th><th>Melhor para</th></tr></thead>
-            <tbody>
-              <tr><td>Até 180 dias</td><td class="td-rose">22,5%</td><td>Curto prazo — evitar</td></tr>
-              <tr><td>181 a 360 dias</td><td class="td-amber">20,0%</td><td>Médio prazo</td></tr>
-              <tr><td>361 a 720 dias</td><td class="td-amber">17,5%</td><td>Médio prazo</td></tr>
-              <tr><td>Acima de 720 dias</td><td class="td-green">15,0%</td><td>Longo prazo — ideal para aposentadoria</td></tr>
-              <tr><td>LCI / LCA / Poupança</td><td class="td-green">Isento</td><td>Pessoa física isenta de IR</td></tr>
-              <tr><td>Tesouro IPCA+</td><td class="td-green">15,0%</td><td>Proteção contra inflação</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Conceitos fundamentais -->
-      <div class="guia-section">
-        <h2 class="guia-h2">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
-          Conceitos Fundamentais
-        </h2>
-        <div class="conceitos-grid">
-          <div class="conceito-card">
-            <div class="conceito-icon">📈</div>
-            <h3>Juros Compostos</h3>
-            <p>Juros sobre juros. O rendimento de cada período é incorporado ao capital e gera novos rendimentos. Com o tempo, o crescimento se torna exponencial — o maior aliado do investidor de longo prazo.</p>
-            <div class="conceito-formula">M = C × (1 + i)ⁿ</div>
-          </div>
-          <div class="conceito-card">
-            <div class="conceito-icon">📉</div>
-            <h3>Inflação e IPCA</h3>
-            <p>O IPCA (Índice de Preços ao Consumidor Amplo) mede a inflação oficial do Brasil. Um patrimônio que não rende acima do IPCA perde poder de compra ao longo do tempo.</p>
-            <div class="conceito-formula">Juro real = (1+i) / (1+IPCA) − 1</div>
-          </div>
-          <div class="conceito-card">
-            <div class="conceito-icon">🎯</div>
-            <h3>Regra dos 4%</h3>
-            <p>Estudo Trinity (EUA, 1998): um portfólio bem diversificado suporta saques de 4% ao ano indefinidamente, pois o rendimento cobre o saque. Equivale a 0,33% ao mês.</p>
-            <div class="conceito-formula">Renda = Patrimônio × 4% ÷ 12</div>
-          </div>
-          <div class="conceito-card">
-            <div class="conceito-icon">⚖️</div>
-            <h3>Valor Presente × Futuro</h3>
-            <p>R$ 1 milhão hoje e R$ 1 milhão daqui a 30 anos têm poderes de compra muito diferentes. O simulador sempre mostra os dois valores para você não ser iludido pelo número nominal.</p>
-            <div class="conceito-formula">VP = VF ÷ (1 + inflação)ⁿ</div>
-          </div>
-          <div class="conceito-card">
-            <div class="conceito-icon">🏦</div>
-            <h3>Selic e CDI</h3>
-            <p>A Selic é a taxa básica de juros do Brasil, definida pelo BACEN. O CDI segue a Selic com pequena diferença (~0,1%). São as referências para investimentos de renda fixa.</p>
-            <div class="conceito-formula">CDI ≈ Selic − 0,1% a.a.</div>
-          </div>
-          <div class="conceito-card">
-            <div class="conceito-icon">🕐</div>
-            <h3>Efeito do Tempo</h3>
-            <p>Começar 10 anos antes pode dobrar o patrimônio final. Isso ocorre porque os juros compostos têm mais períodos para trabalhar. Cada mês de atraso custa muito mais do que parece.</p>
-            <div class="conceito-formula">Tempo é o ativo mais valioso</div>
+          <div style="text-align:center;margin-top:32px">
+            <button class="btn-hero-primary" onclick="navegarPara('inss')">
+              Começar simulação
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </button>
           </div>
         </div>
-      </div>
-
-      <!-- Linha do tempo da reforma -->
-      <div class="guia-section">
-        <h2 class="guia-h2">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-          Reforma da Previdência — EC 103/2019
-        </h2>
-        <div class="timeline">
-          <div class="timeline-item">
-            <div class="tl-dot tl-dot--gold"></div>
-            <div class="tl-content">
-              <span class="tl-date">Novembro 2019</span>
-              <h4>Promulgação da EC 103</h4>
-              <p>Estabelece idades mínimas: 65 anos (homens) e 62 anos (mulheres) para o RGPS. Extingue a aposentadoria por tempo de contribuição pura.</p>
-            </div>
-          </div>
-          <div class="timeline-item">
-            <div class="tl-dot tl-dot--teal"></div>
-            <div class="tl-content">
-              <span class="tl-date">Novo cálculo</span>
-              <h4>Fórmula do Benefício</h4>
-              <p>60% da média salarial com 20 anos de contribuição + 2% por ano adicional. Para receber 100%, são necessários 40 anos de contribuição.</p>
-            </div>
-          </div>
-          <div class="timeline-item">
-            <div class="tl-dot tl-dot--violet"></div>
-            <div class="tl-content">
-              <span class="tl-date">Regras de transição</span>
-              <h4>Pedágio e Pontos</h4>
-              <p>Quem já contribuía tem regras de transição: sistema de pontos (mínimo 96 pontos em 2024, chegando a 105 em 2028) ou pedágio de 50% sobre o tempo restante.</p>
-            </div>
-          </div>
-          <div class="timeline-item">
-            <div class="tl-dot tl-dot--green"></div>
-            <div class="tl-content">
-              <span class="tl-date">Previdência complementar</span>
-              <h4>VGBL e PGBL</h4>
-              <p>Incentivo à previdência privada. PGBL deduz até 12% da renda tributável no IR. VGBL é indicado para quem faz declaração simplificada. Ambos têm tabela regressiva.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="guia-cta">
-        <p>Pronto para simular com base nessas informações?</p>
-        <button class="btn-simular" style="max-width:280px;margin:0 auto" onclick="navegarPara('simular')">
-          <span class="btn-text">Ir para o simulador</span>
-          <span class="btn-arrow">→</span>
-        </button>
-      </div>
+      </section>
 
     </main>
   </div>
 
   <!-- ══════════════════════════════════════════════════════════
-       PÁGINA 3 — SIMULADOR INSS
+       SIMULAÇÃO
   ══════════════════════════════════════════════════════════════ -->
   <div id="page-inss" class="page">
-    <main class="container">
-
-      <section class="hero">
-        <h1 class="hero-title">Simulador de<br/><em>Aposentadoria INSS</em></h1>
-        <p class="hero-sub">Regras oficiais da EC 103/2019 · Regras permanentes e de transição · Dados INSS 2025</p>
-        <div class="benchmark-row">
-          <div class="benchmark-chip"><span class="chip-label">Teto INSS 2025</span><span class="chip-val">R$ 8.157,41</span></div>
-          <div class="benchmark-chip"><span class="chip-label">Sal. Mínimo</span><span class="chip-val">R$ 1.518,00</span></div>
-          <div class="benchmark-chip"><span class="chip-label">Contribuição MEI</span><span class="chip-val">R$ 75,90/mês</span></div>
+    <main class="page-inner">
+      <div class="page-hero">
+        <h1 class="page-hero-title">Quanto vou receber de <em>aposentadoria?</em></h1>
+        <p class="page-hero-sub">Estime seu benefício do INSS e veja se ele se aproxima da renda mensal que você deseja ter.</p>
+        <div class="info-chips">
+          <span class="info-chip">Teto INSS: R$ 8.475,55</span>
+          <span class="info-chip">Sal. mínimo: R$ 1.621,00</span>
+          <span class="info-chip">MEI: R$ 81,05/mês</span>
         </div>
-      </section>
+      </div>
 
       <div class="inss-layout">
+        <aside class="sim-form-panel">
+          <form id="inss-form" autocomplete="off" novalidate>
+            <p class="form-required-note">Campos com <span aria-hidden="true">*</span> são obrigatórios.</p>
 
-        <!-- FORMULÁRIO INSS -->
-        <aside class="form-panel">
-          <form id="inss-form" autocomplete="off">
+            <div class="form-group">
+              <label class="form-label" for="inss-perfil">Tipo de trabalhador <span class="required-mark" aria-label="obrigatório">*</span></label>
+              <select id="inss-perfil" class="form-select" required>
+                <option value="clt">Empregado CLT (RGPS)</option>
+                <option value="servidor_publico">Servidor público (RPPS)</option>
+                <option value="contribuinte_individual">Autônomo / contribuinte individual (20%)</option>
+                <option value="professor">Professor — Magistério básico</option>
+                <option value="rural">Trabalhador Rural / Segurado Especial</option>
+                <option value="mei">MEI — Microempreendedor Individual</option>
+              </select>
+              <span class="form-hint" id="inss-perfil-info"></span>
+            </div>
 
-            <fieldset class="form-section">
-              <legend class="form-section-title"><span class="legend-icon">01</span> Perfil</legend>
-
-              <div class="field">
-                <label for="inss-perfil">Tipo de trabalhador</label>
-                <select id="inss-perfil" class="select-input">
-                  <option value="clt_autonomo">CLT / Autônomo (RGPS)</option>
-                  <option value="servidor_federal">Servidor Público Federal (RPPS)</option>
-                  <option value="professor">Professor — Magistério básico</option>
-                  <option value="rural">Trabalhador Rural / Segurado Especial</option>
-                  <option value="mei">MEI — Microempreendedor Individual</option>
-                  <option value="especial">Aposentadoria Especial (atividade de risco)</option>
-                </select>
-                <span class="regime-info" id="inss-perfil-info"></span>
+            <div class="form-group">
+              <label class="form-label">Sexo <span class="required-mark" aria-label="obrigatório">*</span></label>
+              <div class="seg-control" id="inss-sexo" role="group" aria-label="Sexo">
+                <button type="button" class="seg-btn seg-btn--active" data-val="M" aria-pressed="true">Masculino</button>
+                <button type="button" class="seg-btn" data-val="F" aria-pressed="false">Feminino</button>
               </div>
+            </div>
 
-              <div class="field">
-                <label>Sexo</label>
-                <div class="toggle-group" id="inss-sexo">
-                  <button type="button" class="toggle-btn active" data-val="M">Masculino</button>
-                  <button type="button" class="toggle-btn" data-val="F">Feminino</button>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" for="inss-idade-atual">Sua idade <span class="required-mark" aria-label="obrigatório">*</span></label>
+                <div class="form-input-wrap">
+                  <input type="number" id="inss-idade-atual" min="16" max="80" value="35" required />
+                  <span class="form-unit">anos</span>
                 </div>
               </div>
-
-              <div class="field-row">
-                <div class="field">
-                  <label for="inss-idade-atual">Idade atual</label>
-                  <div class="input-wrap">
-                    <input type="number" id="inss-idade-atual" min="16" max="80" value="35" required />
-                    <span class="input-unit">anos</span>
-                  </div>
-                </div>
-                <div class="field">
-                  <label for="inss-idade-apo">Quer se aposentar</label>
-                  <div class="input-wrap">
-                    <input type="number" id="inss-idade-apo" min="40" max="80" value="65" required />
-                    <span class="input-unit">anos</span>
-                  </div>
+              <div class="form-group">
+                <label class="form-label" for="inss-idade-apo">Aposentar aos <span class="required-mark" aria-label="obrigatório">*</span></label>
+                <div class="form-input-wrap">
+                  <input type="number" id="inss-idade-apo" min="40" max="80" value="65" required />
+                  <span class="form-unit">anos</span>
                 </div>
               </div>
+            </div>
 
-              <div class="field">
-                <label for="inss-anos-contrib">
-                  Anos já contribuídos
-                  <button type="button" class="info-btn" data-tooltip="Quanto tempo você já contribuiu para o INSS até hoje. Verifique no Meu INSS (gov.br/meu-inss) com seu CPF.">?</button>
-                </label>
-                <div class="input-wrap">
-                  <input type="number" id="inss-anos-contrib" min="0" max="50" value="5" step="1" />
-                  <span class="input-unit">anos</span>
-                </div>
+            <div class="form-group">
+              <label class="form-label" for="inss-anos-contrib">
+                Anos já contribuídos
+                <span class="required-mark" aria-label="obrigatório">*</span>
+                <button type="button" class="tip-btn" data-tooltip="Verifique no Meu INSS (gov.br/meu-inss) com seu CPF.">?</button>
+              </label>
+              <div class="form-input-wrap">
+                <input type="number" id="inss-anos-contrib" min="0" max="50" value="5" step="1" required />
+                <span class="form-unit">anos</span>
               </div>
+            </div>
 
-              <div class="field">
-                <label>
-                  Estava contribuindo antes de novembro/2019?
-                  <button type="button" class="info-btn" data-tooltip="Se sim, você pode ter direito às regras de transição da Reforma da Previdência (EC 103/2019), que podem ser mais vantajosas.">?</button>
-                </label>
-                <div class="toggle-group" id="inss-transicao">
-                  <button type="button" class="toggle-btn" data-val="sim">Sim</button>
-                  <button type="button" class="toggle-btn active" data-val="nao">Não</button>
-                </div>
+            <div class="form-group">
+              <label class="form-label">Contribuía antes de novembro/2019?</label>
+              <div class="seg-control" id="inss-transicao" role="group" aria-label="Regra de transição">
+                <button type="button" class="seg-btn" data-val="sim" aria-pressed="false">Sim</button>
+                <button type="button" class="seg-btn seg-btn--active" data-val="nao" aria-pressed="true">Não</button>
               </div>
+            </div>
 
-              <div id="inss-regra-transicao-field" style="display:none">
-                <div class="field">
-                  <label for="inss-regra-trans">Regra de transição a simular</label>
-                  <select id="inss-regra-trans" class="select-input">
-                    <option value="pontos">T3 — Por Pontos (mais usada)</option>
-                    <option value="pedagio50">T1 — Pedágio de 50%</option>
-                    <option value="pedagio100">T2 — Pedágio de 100%</option>
-                    <option value="idadeProgressiva">T4 — Idade Progressiva</option>
-                  </select>
-                </div>
+            <div class="form-group">
+              <label class="form-label" for="inss-salario">Salário bruto mensal <span class="required-mark" aria-label="obrigatório">*</span></label>
+              <div class="form-input-wrap">
+                <span class="form-prefix">R$</span>
+                <input type="number" id="inss-salario" min="1" value="3000" step="100" required />
               </div>
-            </fieldset>
+              <span class="form-hint" id="inss-contrib-hint" aria-live="polite"></span>
+            </div>
 
-            <fieldset class="form-section">
-              <legend class="form-section-title"><span class="legend-icon">02</span> Renda</legend>
-
-              <div class="field">
-                <label for="inss-salario">
-                  Salário atual (bruto)
-                  <button type="button" class="info-btn" data-tooltip="Salário bruto mensal. Usado para calcular a contribuição mensal ao INSS.">?</button>
-                </label>
-                <div class="input-wrap">
-                  <span class="input-prefix">R$</span>
-                  <input type="number" id="inss-salario" min="0" value="4000" step="100" />
-                </div>
-                <span class="field-hint" id="inss-contrib-hint" aria-live="polite"></span>
+            <div class="form-group">
+              <label class="form-label" for="inss-media-contrib">
+                Média salarial de contribuição
+                <span class="optional-mark">opcional</span>
+                <button type="button" class="tip-btn" data-tooltip="Média de todos os salários desde jul/1994. Se não souber, deixe 0 e usaremos o salário atual.">?</button>
+              </label>
+              <div class="form-input-wrap">
+                <span class="form-prefix">R$</span>
+                <input type="number" id="inss-media-contrib" min="0" value="0" step="100" placeholder="0 = usar salário atual" />
               </div>
+            </div>
 
-              <div class="field">
-                <label for="inss-media-contrib">
-                  Média salarial de contribuição
-                  <button type="button" class="info-btn" data-tooltip="Média de todos os salários desde julho/1994 (ou início da contribuição). Se não souber, deixe 0 e usaremos o salário atual como estimativa.">?</button>
-                </label>
-                <div class="input-wrap">
-                  <span class="input-prefix">R$</span>
-                  <input type="number" id="inss-media-contrib" min="0" value="0" step="100" placeholder="0 = usar salário atual" />
-                </div>
+            <div class="form-group">
+              <label class="form-label" for="inss-renda-desejada">
+                Quanto gostaria de receber por mês?
+                <span class="optional-mark">opcional</span>
+                <button type="button" class="tip-btn" data-tooltip="Opcional. Serve para comparar sua meta de renda com o benefício estimado pelo INSS.">?</button>
+              </label>
+              <div class="form-input-wrap">
+                <span class="form-prefix">R$</span>
+                <input type="number" id="inss-renda-desejada" min="0" value="0" step="100" placeholder="0 = não comparar" />
               </div>
-            </fieldset>
+            </div>
 
             <button type="submit" class="btn-simular" id="btn-simular-inss">
-              <span class="btn-text">Calcular aposentadoria</span>
-              <span class="btn-arrow">→</span>
+              <span class="btn-text">Calcular minha aposentadoria</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
             </button>
-
           </form>
         </aside>
 
-        <!-- RESULTADOS INSS -->
-        <section class="results-panel" id="inss-results-panel">
+        <section class="sim-results-panel" id="inss-results-panel">
           <div class="empty-state" id="inss-empty-state">
-            <div class="empty-icon">◈</div>
-            <p>Preencha seus dados e clique em <strong>Calcular aposentadoria</strong>.</p>
-            <p class="empty-tip">Consulte seu tempo de contribuição no <a href="https://meu.inss.gov.br" target="_blank" rel="noopener">Meu INSS</a> com seu CPF.</p>
+            <div class="empty-icon" aria-hidden="true">◈</div>
+            <h2>Calcule quanto você pode receber</h2>
+            <p>Preencha seus dados e clique em <strong>Calcular minha aposentadoria</strong>.</p>
+            <p class="empty-hint">Consulte seus anos de contribuição no <a href="https://meu.inss.gov.br" target="_blank" rel="noopener">Meu INSS</a>.</p>
           </div>
-
           <div id="inss-result-cards" style="display:none">
-
-            <!-- KPIs INSS -->
             <div class="kpi-grid" id="inss-kpis"></div>
-
-            <!-- Elegibilidade -->
-            <div class="chart-card" id="inss-elegibilidade-card">
-              <div class="chart-card-header">
-                <h3>Elegibilidade por Regra</h3>
-              </div>
+            <div class="report-card" id="inss-complemento-card" style="display:none">
+              <div class="report-top"><h3>Meta de Renda</h3></div>
+              <div id="inss-complemento-content"></div>
+            </div>
+            <div class="chart-card">
+              <div class="chart-card-top"><h3 class="chart-card-title">Elegibilidade por Regra</h3></div>
               <div id="inss-elegibilidade-content"></div>
             </div>
-
-            <!-- Cenários de aposentadoria -->
             <div class="chart-card">
-              <div class="chart-card-header">
-                <h3>Impacto da Idade na Aposentadoria</h3>
-                <span style="font-size:.72rem;color:var(--text-muted)">Quanto mais cedo, menor o benefício</span>
+              <div class="chart-card-top">
+                <h3 class="chart-card-title">Impacto da Idade no Benefício</h3>
               </div>
-              <div class="chart-wrap"><canvas id="inss-chart" role="img" aria-label="Gráfico comparativo de benefício INSS por idade de aposentadoria"></canvas></div>
+              <div class="chart-wrap"><canvas id="inss-chart" role="img" aria-label="Gráfico comparativo do benefício INSS por idade"></canvas></div>
             </div>
-
-            <!-- Projeção anual INSS -->
             <div class="chart-card">
-              <div class="chart-card-header">
-                <h3>Evolução do Benefício Estimado</h3>
-                <span style="font-size:.72rem;color:var(--text-muted)">Crescimento com o tempo de contribuição</span>
-              </div>
-              <div class="chart-wrap"><canvas id="inss-projecao-chart" role="img" aria-label="Gráfico de evolução do benefício INSS com o tempo de contribuição"></canvas></div>
+              <div class="chart-card-top"><h3 class="chart-card-title">Evolução com o Tempo de Contribuição</h3></div>
+              <div class="chart-wrap"><canvas id="inss-projecao-chart" role="img" aria-label="Gráfico de evolução do benefício com o tempo de contribuição"></canvas></div>
             </div>
-
-            <!-- Retorno total -->
-            <div class="report-card" id="inss-retorno-card">
-              <div class="report-header"><h3>Análise de Retorno</h3></div>
+            <div class="report-card">
+              <div class="report-top"><h3>Projeção de Recebimento</h3></div>
               <div id="inss-retorno-content"></div>
             </div>
-
-            <!-- Tabela de cenários -->
             <div class="table-card">
-              <div class="table-header">
-                <h3>Comparativo por Idade de Aposentadoria</h3>
+              <div class="table-card-top">
+                <h3>Comparativo por Idade</h3>
                 <span class="table-sub">Quanto você receberia em cada cenário</span>
               </div>
-              <div class="table-wrap">
-                <table id="inss-cenarios-table">
+              <div class="table-scroll">
+                <table id="inss-cenarios-table" aria-label="Comparativo de benefício INSS por idade de aposentadoria">
                   <thead><tr>
-                    <th>Idade</th><th>Anos Contrib.</th><th>Pontos</th>
-                    <th>% da Média</th><th>Benefício Bruto</th>
-                    <th>Benefício Líquido</th><th>Elegível?</th>
+                    <th scope="col">Idade</th><th scope="col">Contribuição</th><th scope="col">Pontos</th>
+                    <th scope="col">% da média</th><th scope="col">Benefício bruto</th>
+                    <th scope="col">Benefício líquido</th><th scope="col">Elegível?</th>
                   </tr></thead>
                   <tbody id="inss-cenarios-tbody"></tbody>
                 </table>
               </div>
             </div>
-
-            <!-- Aviso legal -->
-            <div class="report-item report-item--aviso" style="padding:14px 16px;border-radius:var(--radius-lg)">
-              <div class="report-item-label">⚠ Informações importantes</div>
-              <div style="font-size:.75rem;color:var(--text-muted);margin-top:6px;line-height:1.7">
-                <strong>Esta simulação é baseada na EC 103/2019 e nas regras INSS 2025.</strong><br/>
-                • O benefício real depende do seu CNIS (histórico individual de contribuições) — consulte o <a href="https://meu.inss.gov.br" target="_blank" rel="noopener">Meu INSS</a>.<br/>
-                • A média salarial considera todos os salários desde julho/1994 — não apenas o salário atual.<br/>
-                • Regras de transição exigem verificação individual do tempo contribuído antes de nov/2019.<br/>
-                • Fator previdenciário e outras regras específicas podem alterar o benefício.<br/>
-                • Consulte sempre um advogado previdenciário ou a Defensoria Pública para seu caso específico.
-              </div>
+            <div class="aviso-legal">
+              <strong>ℹ Informações importantes</strong><br/>
+              Esta simulação usa a fórmula oficial da EC 103/2019 e dados INSS 2026. O benefício real depende do seu CNIS — consulte o <a href="https://meu.inss.gov.br" target="_blank" rel="noopener">Meu INSS</a> com seu CPF. Considere consultar um advogado previdenciário para seu caso específico.
             </div>
-
           </div>
         </section>
       </div>
@@ -920,179 +458,23 @@
   </div>
 
   <!-- ══════════════════════════════════════════════════════════
-       PÁGINA 4 — COMO USAR
+       PÁGINA 4 — COMO FUNCIONA NO BRASIL
   ══════════════════════════════════════════════════════════════ -->
-  <div id="page-video" class="page">
-    <main class="container container--narrow">
-
-      <section class="guia-hero">
-        <h1 class="hero-title">Como <em>usar</em> o simulador</h1>
-        <p class="hero-sub">Veja o vídeo de apresentação e o guia rápido em texto</p>
-      </section>
-
-      <!-- QR Code de apresentação — grande, para mostrar em sala/câmara -->
-      <div class="guia-section qr-apresentacao-section">
-        <h2 class="guia-h2">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="3" height="3"/><rect x="18" y="14" width="3" height="3"/><rect x="14" y="18" width="3" height="3"/><rect x="18" y="18" width="3" height="3"/></svg>
-          QR Code — Acesse e Simule no Celular
-        </h2>
-        <p style="font-size:.88rem;color:var(--text-muted);margin-bottom:20px">
-          Aponte a câmera do celular para o código abaixo e abra o simulador diretamente no seu dispositivo.
-          Ideal para apresentações — cada pessoa pode simular sua própria aposentadoria.
-        </p>
-        <div class="qr-apresentacao-wrap">
-          <div class="qr-apresentacao-code" id="qr-apresentacao-container">
-            <!-- QR gerado automaticamente ao carregar a página -->
-          </div>
-          <div class="qr-apresentacao-info">
-            <h3>Simule sua aposentadoria</h3>
-            <p>Gratuito · Sem cadastro · Funciona no celular</p>
-            <div class="qr-apresentacao-url" id="qr-apresentacao-url"></div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
-              <button class="btn-copy-url" id="btn-copy-url-apresentacao">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                Copiar link
-              </button>
-              <button class="btn-copy-url" id="btn-download-qr" style="background:var(--teal-dim);border-color:rgba(61,214,200,.3);color:var(--teal)">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                Baixar QR Code
-              </button>
-            </div>
-          </div>
-        </div>
+  <footer class="footer" role="contentinfo">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <span class="logo-mark" aria-hidden="true">◈</span>
+        <strong>SimulaAposentadoria</strong> v8
       </div>
-
-      <!-- Player de vídeo -->
-      <div class="guia-section">
-        <h2 class="guia-h2">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
-          Vídeo de Apresentação
-        </h2>
-
-        <!-- Placeholder: troque o ID do vídeo abaixo pelo seu vídeo do YouTube -->
-        <div class="video-container" id="video-container">
-          <div class="video-placeholder" id="video-placeholder">
-            <div class="video-placeholder-inner">
-              <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
-              <h3>Adicione seu vídeo</h3>
-              <p>Cole o ID do seu vídeo do YouTube no campo abaixo para exibi-lo aqui.</p>
-              <div class="video-input-wrap">
-                <input type="text" id="youtube-id-input" placeholder="Ex: dQw4w9WgXcQ" class="youtube-input" />
-                <button onclick="carregarVideo()" class="btn-carregar-video">Carregar vídeo</button>
-              </div>
-              <p class="video-dica">O ID está na URL do YouTube após <code>?v=</code></p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Guia rápido -->
-      <div class="guia-section">
-        <h2 class="guia-h2">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
-          Guia Rápido — Passo a Passo
-        </h2>
-
-        <div class="steps-grid">
-          <div class="step-card">
-            <div class="step-num">1</div>
-            <h4>Escolha o modo</h4>
-            <p>Para uma simulação rápida, use o modo <strong>Simples</strong>: basta informar sua idade e quanto você consegue poupar por mês. O sistema usa a Selic atual e o IPCA real automaticamente.</p>
-          </div>
-          <div class="step-card">
-            <div class="step-num">2</div>
-            <h4>Selecione seu regime</h4>
-            <p>Escolha seu perfil profissional: CLT, servidor público, professor, trabalhador rural ou militar. O simulador ajusta as regras de aposentadoria automaticamente para cada regime.</p>
-          </div>
-          <div class="step-card">
-            <div class="step-num">3</div>
-            <h4>Informe as idades</h4>
-            <p>Digite sua idade atual e a idade que deseja se aposentar. O sistema mostra quantos anos faltam e, para cada regime, informa se a idade está adequada às regras vigentes.</p>
-          </div>
-          <div class="step-card">
-            <div class="step-num">4</div>
-            <h4>Defina o aporte mensal</h4>
-            <p>Quanto você consegue poupar por mês? Esse é o campo mais importante. No modo avançado você pode definir também o capital inicial já investido e o reajuste anual do aporte.</p>
-          </div>
-          <div class="step-card">
-            <div class="step-num">5</div>
-            <h4>Simule e analise</h4>
-            <p>Clique em <strong>Simular agora</strong>. Veja o indicador de saúde do plano, os 6 KPIs principais, os gráficos de evolução e o relatório completo. Compare com a fase de retirada.</p>
-          </div>
-          <div class="step-card">
-            <div class="step-num">6</div>
-            <h4>Compare cenários</h4>
-            <p>Altere os parâmetros, simule novamente e salve até 3 cenários para comparar lado a lado. Use o botão <strong>Compartilhar</strong> para enviar o QR Code com seus dados para outra pessoa.</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Dicas -->
-      <div class="guia-section">
-        <h2 class="guia-h2">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-          Dicas para uma simulação realista
-        </h2>
-        <div class="dicas-list">
-          <div class="dica-item">
-            <span class="dica-icon">💡</span>
-            <div><strong>Use a Selic como referência</strong> — o botão Selic no modo avançado preenche automaticamente a taxa atual do Banco Central. É o rendimento do Tesouro Selic, o investimento mais seguro do Brasil.</div>
-          </div>
-          <div class="dica-item">
-            <span class="dica-icon">💡</span>
-            <div><strong>Atenção à taxa de administração</strong> — um fundo com 2% a.a. de taxa pode reduzir seu patrimônio final em 30% ou mais em comparação ao Tesouro Direto com 0,2% a.a.</div>
-          </div>
-          <div class="dica-item">
-            <span class="dica-icon">💡</span>
-            <div><strong>Sempre veja o valor real</strong> — o patrimônio nominal pode parecer grande, mas o valor real mostra o poder de compra em dinheiro de hoje, descontando a inflação acumulada.</div>
-          </div>
-          <div class="dica-item">
-            <span class="dica-icon">💡</span>
-            <div><strong>Comece cedo</strong> — 10 anos a mais de contribuição pode mais que dobrar o resultado final. O simulador mostra exatamente o impacto do tempo nos juros compostos.</div>
-          </div>
-          <div class="dica-item">
-            <span class="dica-icon">💡</span>
-            <div><strong>Use a meta reversa</strong> — no modo avançado, informe o patrimônio que deseja ter e veja quanto precisa poupar por mês para atingir essa meta com sua taxa de juros.</div>
-          </div>
-          <div class="dica-item">
-            <span class="dica-icon">💡</span>
-            <div><strong>Exporte o PDF</strong> — o relatório em PDF tem todos os parâmetros e resultados formatados. Útil para mostrar ao seu gerente de banco ou planejador financeiro.</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="guia-cta">
-        <p>Agora você está pronto para fazer sua simulação.</p>
-        <button class="btn-simular" style="max-width:280px;margin:0 auto" onclick="navegarPara('simular')">
-          <span class="btn-text">Abrir o simulador</span>
-          <span class="btn-arrow">→</span>
-        </button>
-      </div>
-
-    </main>
-  </div>
-
-  <!-- ══ FOOTER ════════════════════════════════════════════════ -->
-  <footer class="site-footer">
-    <div class="container">
-      <p>SimulaAposentadoria v8 — Fins educacionais. Não constitui recomendação de investimento.</p>
-      <p>Dados via <a href="https://api.bcb.gov.br" target="_blank" rel="noopener">Banco Central do Brasil (SGS)</a> · Chart.js · QRCode.js · jsPDF</p>
+      <p>Estimativa educacional — não substitui análise oficial do INSS.</p>
+      <p>Referências: <a href="https://www.gov.br/inss/pt-br/direitos-e-deveres/aposentadorias/regras-de-aposentadorias" target="_blank" rel="noopener">gov.br/INSS</a> · <a href="https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/tabelas/2026" target="_blank" rel="noopener">Receita Federal</a> · Chart.js · QRCode.js</p>
     </div>
   </footer>
 
-  <div class="tooltip-popup" id="tooltip-popup" role="tooltip"></div>
-  <div id="sr-live" aria-live="polite" aria-atomic="true" class="sr-only"></div>
-
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="inss.js"></script>
   <script src="inss-app.js"></script>
-  <script src="calculator.js"></script>
-  <script src="api.js"></script>
-  <script src="charts.js"></script>
-  <script src="report.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
