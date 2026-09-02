@@ -14,6 +14,8 @@ const INSSState = {
   chartProjecao:  null,
 };
 
+const STORAGE_SIMULACAO = 'simulaaposentadoria_ultima_simulacao';
+
 /* ── Inicialização ──────────────────────────────────────────── */
 document.addEventListener('DOMContentLoaded', () => {
   inicializarFormINSS();
@@ -29,6 +31,8 @@ function inicializarFormINSS() {
   document.getElementById('inss-perfil').addEventListener('change', e => {
     INSSState.perfilId = e.target.value;
     atualizarPerfilInfo();
+    atualizarContribHint();
+    atualizarCamposContextuais();
   });
 
   // Sexo
@@ -37,14 +41,27 @@ function inicializarFormINSS() {
   // Transição
   configurarToggleINSS('inss-transicao', val => {
     INSSState.transicao = val === 'sim';
+    atualizarCamposContextuais();
   });
 
-  // Salário → hint de contribuição
-  document.getElementById('inss-salario').addEventListener('input', atualizarContribHint);
+  // Salário → hint de contribuição + validação visual
+  document.getElementById('inss-salario').addEventListener('input', () => {
+    atualizarContribHint();
+    marcarCamposObrigatorios();
+  });
+  // Outros campos obrigatórios: valida ao sair (blur)
+  ['inss-idade-atual', 'inss-idade-apo', 'inss-anos-contrib'].forEach(id => {
+    document.getElementById(id)?.addEventListener('blur', marcarCamposObrigatorios);
+    document.getElementById(id)?.addEventListener('input', marcarCamposObrigatorios);
+  });
 
   // Inicializa info do perfil
   atualizarPerfilInfo();
   atualizarContribHint();
+  atualizarCamposContextuais();
+  restaurarSimulacaoSalva();
+  document.getElementById('btn-salvar-simulacao')?.addEventListener('click', salvarSimulacaoAtual);
+  document.getElementById('btn-imprimir-relatorio')?.addEventListener('click', imprimirRelatorio);
 }
 
 function configurarToggleINSS(id, cb) {
@@ -64,7 +81,28 @@ function configurarToggleINSS(id, cb) {
 function atualizarPerfilInfo() {
   const perfil = PERFIS_INSS[INSSState.perfilId];
   const el = document.getElementById('inss-perfil-info');
-  if (el) el.textContent = perfil.descricao;
+  if (el) el.textContent = perfil?.descricao || '';
+}
+
+function marcarCamposObrigatorios() {
+  // Adiciona/remove classes de validação visual nos campos obrigatórios
+  const checks = [
+    { id: 'inss-idade-atual',  min: 16, group: document.getElementById('inss-idade-atual')?.closest('.form-group') },
+    { id: 'inss-idade-apo',    min: 40, group: document.getElementById('inss-idade-apo')?.closest('.form-group') },
+    { id: 'inss-anos-contrib', min: 0,  group: document.getElementById('inss-anos-contrib')?.closest('.form-group') },
+    { id: 'inss-salario',      min: 1,  group: document.getElementById('inss-salario')?.closest('.form-group') },
+  ];
+  checks.forEach(({ id, min, group }) => {
+    if (!group) return;
+    const val = parseFloat(document.getElementById(id)?.value);
+    if (isNaN(val) || val < min) {
+      group.classList.add('field--required-empty');
+      group.classList.remove('field--ok');
+    } else {
+      group.classList.remove('field--required-empty');
+      group.classList.add('field--ok');
+    }
+  });
 }
 
 function atualizarContribHint() {
@@ -84,6 +122,14 @@ function atualizarContribHint() {
   hint.textContent = `Contribuição mensal: ${formatarMoeda(c.contrib)} (${formatarPercent(c.aliquotaEfetiva * 100)} ef. - ${c.tipo})`;
 }
 
+function atualizarCamposContextuais() {
+  const perfilId = document.getElementById('inss-perfil')?.value || INSSState.perfilId;
+  const grupo2019 = document.getElementById('grupo-contrib-2019');
+  const grupoRpps = document.getElementById('grupo-rpps');
+  if (grupo2019) grupo2019.hidden = !INSSState.transicao;
+  if (grupoRpps) grupoRpps.hidden = perfilId !== 'servidor_publico';
+}
+
 /* ── Submit ─────────────────────────────────────────────────── */
 async function aoSubmeterINSS(e) {
   e.preventDefault();
@@ -91,13 +137,27 @@ async function aoSubmeterINSS(e) {
   btn.disabled = true;
   btn.querySelector('.btn-text').textContent = 'Calculando...';
 
+  // Remove erro anterior
+  const errBox = document.getElementById('inss-form-erro');
+  if (errBox) errBox.remove();
+
   try {
     const params = coletarParamsINSS();
     const resultado = simularINSS(params);
     INSSState.ultimoResultado = resultado;
     renderizarResultadosINSS(resultado, params);
   } catch(err) {
-    alert('Erro: ' + err.message);
+    // Exibe erro inline — nunca usa alert()
+    const div = document.createElement('div');
+    div.id = 'inss-form-erro';
+    div.className = 'form-error-msg';
+    div.setAttribute('role', 'alert');
+    div.innerHTML = '<strong>⚠ Atenção:</strong> ' + err.message;
+    const btnEl = document.getElementById('btn-simular-inss');
+    btnEl.parentNode.insertBefore(div, btnEl);
+    div.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const sr = document.getElementById('sr-live');
+    if (sr) sr.textContent = 'Erro: ' + err.message;
   } finally {
     btn.disabled = false;
     btn.querySelector('.btn-text').textContent = 'Calcular minha aposentadoria';
@@ -106,18 +166,46 @@ async function aoSubmeterINSS(e) {
 
 function coletarParamsINSS() {
   const n = id => parseFloat(document.getElementById(id)?.value) || 0;
+  const nOpt = id => {
+    const raw = document.getElementById(id)?.value;
+    if (raw === undefined || raw === null || raw === '') return null;
+    const value = parseFloat(raw);
+    return isNaN(value) ? null : value;
+  };
   const i = id => parseInt(document.getElementById(id)?.value, 10);
   const idadeAtual = i('inss-idade-atual');
   const idadeAposentadoria = i('inss-idade-apo');
   const salarioAtual = n('inss-salario');
+  const anosJaContrib = n('inss-anos-contrib');
   const perfilId = document.getElementById('inss-perfil')?.value || INSSState.perfilId;
   INSSState.perfilId = perfilId;
 
-  if (!idadeAtual || !idadeAposentadoria) {
-    throw new Error('Preencha sua idade e a idade em que pretende se aposentar.');
+  if (!PERFIS_INSS[perfilId]) {
+    throw new Error('Selecione um tipo de trabalhador válido.');
+  }
+  if (!idadeAtual || idadeAtual < 16) {
+    throw new Error('Informe sua idade atual (mínimo 16 anos).');
+  }
+  if (idadeAtual > 80) {
+    throw new Error('Informe uma idade atual de até 80 anos.');
+  }
+  if (!idadeAposentadoria || idadeAposentadoria < 40) {
+    throw new Error('Informe a idade de aposentadoria (mínimo 40 anos).');
+  }
+  if (idadeAposentadoria > 80) {
+    throw new Error('Informe uma idade de aposentadoria de até 80 anos.');
+  }
+  if (idadeAposentadoria <= idadeAtual) {
+    throw new Error(`A aposentadoria (${idadeAposentadoria} anos) deve ser após sua idade atual (${idadeAtual} anos).`);
+  }
+  if (idadeAposentadoria - idadeAtual < 1) {
+    throw new Error('O prazo mínimo para simulação é de 1 ano.');
   }
   if (salarioAtual <= 0) {
-    throw new Error('Preencha o salário bruto mensal.');
+    throw new Error('Preencha o salário bruto mensal para calcular a contribuição.');
+  }
+  if (anosJaContrib < 0 || anosJaContrib > 60) {
+    throw new Error('Informe anos de contribuição entre 0 e 60.');
   }
 
   return {
@@ -128,7 +216,10 @@ function coletarParamsINSS() {
     salarioAtual,
     mediaContrib:     n('inss-media-contrib'),
     rendaDesejada:    n('inss-renda-desejada'),
-    anosJaContrib:    n('inss-anos-contrib'),
+    anosJaContrib,
+    anosContrib2019:  nOpt('inss-contrib-2019'),
+    tempoServicoPublico: n('inss-servico-publico'),
+    tempoCargo:       n('inss-tempo-cargo'),
     estaEmTransicao:  INSSState.transicao,
     regraTransicao:   'pontos',
     anoAtual:         new Date().getFullYear(),
@@ -140,18 +231,150 @@ function renderizarResultadosINSS(r, params) {
   document.getElementById('inss-empty-state').style.display  = 'none';
   document.getElementById('inss-result-cards').style.display = '';
 
+  // KPI hero com contador animado
+  const _heroCard = document.getElementById('kpi-hero-card');
+  const _heroVal  = document.getElementById('kpi-hero-value');
+  const _heroPct  = document.getElementById('kpi-hero-pct');
+  const _heroBadge = document.getElementById('kpi-hero-badge');
+  if (_heroCard) _heroCard.style.display = '';
+  if (_heroVal && r.beneficio.beneficioBruto > 0) {
+    animarContador(_heroVal, r.beneficio.beneficioBruto, 1300);
+  }
+  if (_heroPct) _heroPct.textContent = formatarPercent(r.beneficio.percentualMedia);
+  if (_heroBadge) _heroBadge.textContent = r.elegibilidade.algumElegivel
+    ? '✓ Elegível — ' + (r.elegibilidade.melhorRegra?.regra?.split('(')[0].trim() || 'Regra encontrada')
+    : '✗ Requisitos não atendidos para a data informada';
+
+  // Reveal sequencial nos cards
+  setTimeout(() => {
+    document.querySelectorAll('#inss-result-cards .reveal:not(.revealed)').forEach((el, i) =>
+      setTimeout(() => el.classList.add('revealed'), i * 80));
+  }, 120);
+
   renderizarKPIsINSS(r, params);
   renderizarComplementoINSS(r, params);
+  renderizarExplicacaoINSS(r, params);
   renderizarElegibilidade(r);
   renderizarRetornoINSS(r, params);
   renderizarTabelaCenarios(r);
   renderizarGraficoCenarios(r);
   renderizarGraficoProjecao(r);
+  renderizarLimitacoesINSS(r, params);
 
   if (window.innerWidth <= 960) {
     setTimeout(() => document.getElementById('inss-results-panel')
       .scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
   }
+}
+
+function renderizarExplicacaoINSS(r, params) {
+  const el = document.getElementById('inss-explicacao-content');
+  if (!el) return;
+
+  const regra = r.elegibilidade.melhorRegra?.regra || 'Nenhuma regra atendida na data informada';
+  const regime = params.perfilId === 'servidor_publico' ? 'RPPS' : 'RGPS/INSS';
+  const faltas = r.elegibilidade.resultados
+    .flatMap(item => item.detalhes.filter(d => !d.ok).map(d => d.texto))
+    .slice(0, 4);
+
+  el.innerHTML = `
+    <div class="explain-list">
+      <div>
+        <strong>Regime considerado</strong>
+        <span>${regime} — ${r.perfil.nome}</span>
+      </div>
+      <div>
+        <strong>Regra mais próxima</strong>
+        <span>${regra}</span>
+      </div>
+      <div>
+        <strong>Como o valor foi estimado</strong>
+        <span>Foi usada a média salarial informada, limitada ao teto aplicável, com percentual de ${formatarPercent(r.beneficio.percentualMedia)} pela fórmula geral da EC 103/2019.</span>
+      </div>
+      <div>
+        <strong>O que observar</strong>
+        <span>${faltas.length ? faltas.join(' · ') : 'Os principais requisitos informados foram atendidos nesta estimativa.'}</span>
+      </div>
+    </div>`;
+}
+
+function renderizarLimitacoesINSS(r, params) {
+  const el = document.getElementById('inss-limitacoes-content');
+  if (!el) return;
+
+  const itens = [
+    'Não consulta automaticamente CNIS, contracheques ou bases oficiais.',
+    'Não substitui análise do INSS, RPPS, advogado previdenciário ou órgão de recursos humanos.',
+    'IR é mensal e simplificado: não considera dependentes, outras rendas, declaração anual ou deduções pessoais.',
+    'Projeção total usa sobrevida aproximada e não atualiza valores por inflação ou reajustes futuros.',
+  ];
+  if (params.estaEmTransicao && !params.anosContrib2019) {
+    itens.push('Pedágios dependem do tempo exato em 13/11/2019; informe esse dado para melhorar a simulação.');
+  }
+  if (params.perfilId === 'servidor_publico') {
+    itens.push('RPPS varia por União, estado ou município; esta versão usa regra geral e alíquota estimada.');
+  }
+  if (params.perfilId === 'professor') {
+    itens.push('Professor exige comprovação de efetivo exercício em magistério da educação básica.');
+  }
+
+  el.innerHTML = `<ul class="limit-list">${itens.map(item => `<li>${item}</li>`).join('')}</ul>`;
+}
+
+function salvarSimulacaoAtual() {
+  if (!INSSState.ultimoResultado) return;
+  const payload = {
+    salvoEm: new Date().toISOString(),
+    params: coletarParamsINSS(),
+  };
+  localStorage.setItem(STORAGE_SIMULACAO, JSON.stringify(payload));
+  const sr = document.getElementById('sr-live');
+  if (sr) sr.textContent = 'Simulação salva neste navegador.';
+}
+
+function restaurarSimulacaoSalva() {
+  try {
+    const payload = JSON.parse(localStorage.getItem(STORAGE_SIMULACAO) || 'null');
+    if (!payload?.params) return;
+    const p = payload.params;
+    const set = (id, value) => {
+      const el = document.getElementById(id);
+      if (el && value !== null && value !== undefined) el.value = value;
+    };
+    set('inss-perfil', p.perfilId);
+    set('inss-idade-atual', p.idadeAtual);
+    set('inss-idade-apo', p.idadeAposentadoria);
+    set('inss-anos-contrib', p.anosJaContrib);
+    set('inss-contrib-2019', p.anosContrib2019);
+    set('inss-servico-publico', p.tempoServicoPublico);
+    set('inss-tempo-cargo', p.tempoCargo);
+    set('inss-salario', p.salarioAtual);
+    set('inss-media-contrib', p.mediaContrib);
+    set('inss-renda-desejada', p.rendaDesejada);
+    INSSState.perfilId = p.perfilId || INSSState.perfilId;
+    INSSState.sexo = p.sexo || INSSState.sexo;
+    INSSState.transicao = !!p.estaEmTransicao;
+    aplicarToggleVisual('inss-sexo', INSSState.sexo);
+    aplicarToggleVisual('inss-transicao', INSSState.transicao ? 'sim' : 'nao');
+    atualizarPerfilInfo();
+    atualizarContribHint();
+    atualizarCamposContextuais();
+  } catch {
+    localStorage.removeItem(STORAGE_SIMULACAO);
+  }
+}
+
+function aplicarToggleVisual(id, valor) {
+  document.querySelectorAll(`#${id} .seg-btn`).forEach(btn => {
+    const ativo = btn.dataset.val === valor;
+    btn.classList.toggle('seg-btn--active', ativo);
+    btn.setAttribute('aria-pressed', ativo ? 'true' : 'false');
+  });
+}
+
+function imprimirRelatorio() {
+  if (!INSSState.ultimoResultado) return;
+  window.print();
 }
 
 /* ── KPIs ───────────────────────────────────────────────────── */
@@ -183,7 +406,7 @@ function renderizarComplementoINSS(r, params) {
           <div class="report-item-value">${formatarMoeda(meta)}</div>
         </div>
         <div class="report-item">
-          <div class="report-item-label">INSS líquido estimado</div>
+          <div class="report-item-label">Benefício líquido estimado</div>
           <div class="report-item-value">${formatarMoeda(beneficio)}</div>
         </div>
         <div class="report-item ${diferenca > 0 ? 'report-item--aviso' : 'report-item--destaque'}">
@@ -207,7 +430,7 @@ function renderizarKPIsINSS(r, params) {
     r.totalContribPago
   );
 
-  const contribMin = params.sexo === 'F' ? r.perfil.contribMinM : r.perfil.contribMinH;
+  const contribMin = r.contribMin;
   const idadeMin   = params.sexo === 'F' ? r.perfil.idadeMinM : r.perfil.idadeMinH;
   const elegivel   = r.elegibilidade.algumElegivel;
 
@@ -289,7 +512,7 @@ function renderizarElegibilidade(r) {
 /* ── Retorno total ──────────────────────────────────────────── */
 function renderizarRetornoINSS(r, params) {
   const retorno = calcularRetornoTotal(
-    r.beneficio.beneficioBruto, params.idadeAposentadoria,
+    r.beneficio.beneficioLiquido, params.idadeAposentadoria,
     params.sexo, r.totalContribPago
   );
 
@@ -300,7 +523,7 @@ function renderizarRetornoINSS(r, params) {
     { label: 'Total contribuído (estimado)',     value: r.contrib.contrib > 0 ? formatarMoeda(r.totalContribPago) : 'Não estimado' },
     { label: 'Diferença projetada',              value: r.contrib.contrib > 0 ? formatarMoeda(retorno.retornoTotal) : 'Não estimada', destaque: retorno.retornoTotal > 0 && r.contrib.contrib > 0 },
     { label: 'Multiplicador',                    value: r.contrib.contrib > 0 ? `${retorno.multiplicador.toFixed(2)}x o que você contribuiu` : 'Não estimado' },
-    { label: 'Observação INSS',                 value: r.beneficio.obs },
+    { label: 'Observação',                      value: r.beneficio.obs },
   ];
 
   document.getElementById('inss-retorno-content').innerHTML = `
@@ -311,8 +534,8 @@ function renderizarRetornoINSS(r, params) {
           <div class="report-item-value ${i.destaque ? 'highlight-green' : ''}">${i.value}</div>
         </div>`).join('')}
     </div>
-    <p style="font-size:.7rem;color:var(--text-dim);margin-top:10px">
-      Esta projeção usa uma sobrevida aproximada e o benefício atual sem reajustes futuros.
+    <p style="font-size:.7rem;color:var(--dim);margin-top:10px">
+      Esta projeção usa uma sobrevida aproximada e o benefício líquido atual sem reajustes futuros.
       Na prática, o benefício pode ser reajustado anualmente e o valor oficial depende do CNIS.
     </p>`;
 }
@@ -335,6 +558,11 @@ function renderizarTabelaCenarios(r) {
 
 /* ── Gráficos INSS ──────────────────────────────────────────── */
 function renderizarGraficoCenarios(r) {
+  if (!window.Chart) {
+    const wrap = document.getElementById('inss-chart')?.parentElement;
+    if (wrap) wrap.innerHTML = '<div class="chart-fallback">Gráfico indisponível no momento. Os resultados e a tabela continuam válidos.</div>';
+    return;
+  }
   if (INSSState.chartCenarios) { INSSState.chartCenarios.destroy(); }
   const ctx   = document.getElementById('inss-chart').getContext('2d');
   const dados = r.cenarios;
@@ -350,14 +578,14 @@ function renderizarGraficoCenarios(r) {
         {
           label: 'Benefício Bruto',
           data: dados.map(d => d.elegivel ? d.beneficioBruto : null),
-          backgroundColor: 'rgba(86,217,122,0.25)',
-          borderColor: '#56d97a', borderWidth: 1.5, borderRadius: 3,
+          backgroundColor: 'rgba(74,222,128,0.2)',
+          borderColor: '#4ade80', borderWidth: 1.5, borderRadius: 3,
         },
         {
           label: 'Não elegível',
           data: dados.map(d => !d.elegivel ? d.beneficioBruto : null),
-          backgroundColor: 'rgba(232,96,90,0.2)',
-          borderColor: '#e8605a', borderWidth: 1.5, borderRadius: 3,
+          backgroundColor: 'rgba(248,113,113,0.18)',
+          borderColor: '#f87171', borderWidth: 1.5, borderRadius: 3,
         },
       ],
     },
@@ -388,6 +616,11 @@ function renderizarGraficoCenarios(r) {
 }
 
 function renderizarGraficoProjecao(r) {
+  if (!window.Chart) {
+    const wrap = document.getElementById('inss-projecao-chart')?.parentElement;
+    if (wrap) wrap.innerHTML = '<div class="chart-fallback">Gráfico indisponível no momento. Os resultados e a tabela continuam válidos.</div>';
+    return;
+  }
   if (INSSState.chartProjecao) { INSSState.chartProjecao.destroy(); }
   const ctx   = document.getElementById('inss-projecao-chart').getContext('2d');
   const dados = r.projecaoAnual;
@@ -396,10 +629,10 @@ function renderizarGraficoProjecao(r) {
   const muted = isDark ? '#7a7f91' : '#5a5f72';
 
   const gradB = ctx.createLinearGradient(0, 0, 0, 250);
-  gradB.addColorStop(0, 'rgba(201,168,76,0.25)'); gradB.addColorStop(1, 'rgba(201,168,76,0)');
+  gradB.addColorStop(0, 'rgba(249,115,22,0.22)'); gradB.addColorStop(1, 'rgba(249,115,22,0)');
 
   const gradP = ctx.createLinearGradient(0, 0, 0, 250);
-  gradP.addColorStop(0, 'rgba(61,214,200,0.2)'); gradP.addColorStop(1, 'rgba(61,214,200,0)');
+  gradP.addColorStop(0, 'rgba(45,212,191,0.18)'); gradP.addColorStop(1, 'rgba(45,212,191,0)');
 
   INSSState.chartProjecao = new Chart(ctx, {
     type: 'line',
@@ -409,13 +642,13 @@ function renderizarGraficoProjecao(r) {
         {
           label: 'Benefício estimado',
           data: dados.map(d => d.beneficioEstimado),
-          borderColor: '#c9a84c', backgroundColor: gradB,
+          borderColor: '#f97316', backgroundColor: gradB,
           borderWidth: 2, pointRadius: 0, tension: 0.4, fill: true,
         },
         {
           label: '% da média (eixo dir.)',
           data: dados.map(d => d.percentualMedia),
-          borderColor: '#3dd6c8', backgroundColor: gradP,
+          borderColor: '#2dd4bf', backgroundColor: gradP,
           borderWidth: 1.5, pointRadius: 0, tension: 0.3, fill: false,
           yAxisID: 'yPct',
         },
@@ -439,7 +672,7 @@ function renderizarGraficoProjecao(r) {
         y: { ticks: { color: muted, callback: v => formatarCompacto(v).replace('R$ ','') }, grid: { color: grid } },
         yPct: {
           position: 'right',
-          ticks: { color: '#3dd6c8', callback: v => v + '%' },
+          ticks: { color: '#2dd4bf', callback: v => v + '%' },
           grid: { drawOnChartArea: false },
           min: 0, max: 105,
         },

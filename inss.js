@@ -1,5 +1,5 @@
 /**
- * inss.js — Simulador específico de Aposentadoria pelo INSS
+ * inss.js — Simulador de aposentadoria pública (RGPS/INSS e estimativa RPPS)
  *
  * Regras implementadas (EC 103/2019 + regras de transição):
  *
@@ -65,6 +65,42 @@ const INSS_ATUAL = {
   ],
 };
 
+function getTetoPerfil(perfil) {
+  return perfil.tetoRPPS
+    ? Math.min(perfil.tetoRPPS, 46366.19)
+    : INSS_ATUAL.tetoINSS;
+}
+
+function getRequisitosTransicao(perfilId, sexo) {
+  if (perfilId === 'professor') {
+    return {
+      aceita: true,
+      contribMin: sexo === 'F' ? 25 : 30,
+      pontosBase: sexo === 'F' ? 86 : 96,
+      pontosLimite: sexo === 'F' ? 100 : 105,
+      idadeProgressivaBase: sexo === 'F' ? 53.5 : 58.5,
+      idadeProgressivaLimite: sexo === 'F' ? 57 : 60,
+      idadePedagio100: sexo === 'F' ? 52 : 55,
+      permitePedagio50: false,
+    };
+  }
+
+  if (['clt', 'contribuinte_individual'].includes(perfilId)) {
+    return {
+      aceita: true,
+      contribMin: sexo === 'F' ? 30 : 35,
+      pontosBase: sexo === 'F' ? 91 : 101,
+      pontosLimite: sexo === 'F' ? 100 : 105,
+      idadeProgressivaBase: sexo === 'F' ? 58.5 : 63.5,
+      idadeProgressivaLimite: sexo === 'F' ? 62 : 65,
+      idadePedagio100: sexo === 'F' ? 57 : 60,
+      permitePedagio50: true,
+    };
+  }
+
+  return { aceita: false };
+}
+
 /* ════════════════════════════════════════════════════════════
    PERFIS DE TRABALHADOR
 ════════════════════════════════════════════════════════════ */
@@ -91,7 +127,8 @@ const PERFIS_INSS = {
     contribMinH: 25, contribMinM: 25,
     baseFormulaH: 20, baseFormulaM: 20,
     aliquota: 0.14,
-    semTetoINSS: true,
+    semTetoINSS: false, // limitado ao teto RPPS federal (simulação geral)
+    tetoRPPS: 46366.19, // teto remuneratório STF 2026 (referência)
     obs: 'RPPS também pode exigir tempo mínimo no serviço público e no cargo, não informado nesta simulação.',
   },
   professor: {
@@ -126,6 +163,7 @@ const PERFIS_INSS = {
 ════════════════════════════════════════════════════════════ */
 function calcularContribMensal(salarioBruto, perfilId) {
   const perfil = PERFIS_INSS[perfilId];
+  if (!perfil) throw new Error('Perfil de trabalhador inválido.');
 
   // MEI: alíquota fixa sobre o salário mínimo
   if (perfilId === 'mei') {
@@ -174,6 +212,13 @@ function getPontosTransicao(anoAposentadoria, sexo) {
     : Math.min(base.limiteH, base.H + anos);
 }
 
+function getPontosTransicaoPerfil(anoAposentadoria, perfilId, sexo) {
+  const req = getRequisitosTransicao(perfilId, sexo);
+  if (!req.aceita) return null;
+  const anos = Math.max(0, anoAposentadoria - 2024);
+  return Math.min(req.pontosLimite, req.pontosBase + anos);
+}
+
 function getIdadeTransicao(anoAposentadoria, sexo) {
   const base = INSS_ATUAL.idadeTransicaoBase;
   const anos = Math.max(0, anoAposentadoria - base.ano);
@@ -183,6 +228,13 @@ function getIdadeTransicao(anoAposentadoria, sexo) {
     : Math.min(base.limiteH, base.H + acrescimo);
 }
 
+function getIdadeTransicaoPerfil(anoAposentadoria, perfilId, sexo) {
+  const req = getRequisitosTransicao(perfilId, sexo);
+  if (!req.aceita) return null;
+  const anos = Math.max(0, anoAposentadoria - 2024);
+  return Math.min(req.idadeProgressivaLimite, req.idadeProgressivaBase + anos * 0.5);
+}
+
 function formatarAnos(v) {
   return Number.isInteger(v) ? `${v}` : `${v.toFixed(1).replace('.', ',')}`;
 }
@@ -190,9 +242,10 @@ function formatarAnos(v) {
 /* ════════════════════════════════════════════════════════════
    CÁLCULO DO BENEFÍCIO — fórmula oficial EC 103/2019
 ════════════════════════════════════════════════════════════ */
-function calcularBeneficio(mediaContrib, anosContrib, perfilId, sexo) {
+function calcularBeneficio(mediaContrib, anosContrib, perfilId, sexo, idadeAposentadoria = null) {
   const perfil = PERFIS_INSS[perfilId];
-  const TETO   = perfil.semTetoINSS ? Infinity : INSS_ATUAL.tetoINSS;
+  if (!perfil) throw new Error('Perfil de trabalhador inválido.');
+  const TETO   = getTetoPerfil(perfil);
   const PISO   = INSS_ATUAL.salarioMinimo;
   const mediaLimitada = Math.min(mediaContrib, TETO);
 
@@ -229,7 +282,7 @@ function calcularBeneficio(mediaContrib, anosContrib, perfilId, sexo) {
   const beneficioBruto  = Math.max(PISO, Math.min(bruto, TETO));
 
   // IR sobre o benefício INSS (tabela progressiva 2026).
-  const beneficioLiquido = calcularIRBeneficioINSS(beneficioBruto);
+  const beneficioLiquido = calcularIRBeneficioINSS(beneficioBruto, idadeAposentadoria);
 
   // Quantos anos ainda para atingir 100%
   const anosParaCem = Math.max(0, Math.ceil((100 - pct) / 2));
@@ -247,8 +300,10 @@ function calcularBeneficio(mediaContrib, anosContrib, perfilId, sexo) {
 }
 
 /* ── IR sobre benefício INSS 2026 ── */
-function calcularIRBeneficioINSS(beneficio) {
+function calcularIRBeneficioINSS(beneficio, idadeAposentadoria = null) {
   // Tabela progressiva IR 2026 (mensal), sem deduções pessoais.
+  const isencao65 = idadeAposentadoria !== null && idadeAposentadoria >= 65 ? 1903.98 : 0;
+  const baseTributavel = Math.max(0, beneficio - isencao65);
   const FAIXAS_IR = [
     { ate: 2428.80,  aliq: 0,     deducao: 0       },
     { ate: 2826.65,  aliq: 0.075, deducao: 182.16  },
@@ -257,12 +312,12 @@ function calcularIRBeneficioINSS(beneficio) {
     { ate: Infinity, aliq: 0.275, deducao: 908.73  },
   ];
   for (const f of FAIXAS_IR) {
-    if (beneficio <= f.ate) {
-      const ir = Math.max(0, beneficio * f.aliq - f.deducao);
-      const reducao = beneficio <= 5000
+    if (baseTributavel <= f.ate) {
+      const ir = Math.max(0, baseTributavel * f.aliq - f.deducao);
+      const reducao = baseTributavel <= 5000
         ? ir
-        : beneficio <= 7350
-          ? Math.max(0, 978.62 - 0.133145 * beneficio)
+        : baseTributavel <= 7350
+          ? Math.max(0, 978.62 - 0.133145 * baseTributavel)
           : 0;
       return beneficio - Math.max(0, ir - reducao);
     }
@@ -282,6 +337,9 @@ function simularINSS(params) {
     salarioAtual     = 0,
     mediaContrib     = 0,  // média salarial de contribuição (pode ser diferente do salário atual)
     anosJaContrib    = 0,  // anos já contribuídos até hoje
+    anosContrib2019  = null,
+    tempoServicoPublico = null,
+    tempoCargo       = null,
     estaEmTransicao  = false, // contribuía antes de nov/2019
     regraTransicao   = 'pontos', // 'pontos'|'idadeProgressiva'
     anoAtual         = new Date().getFullYear(),
@@ -291,12 +349,15 @@ function simularINSS(params) {
   if (idadeAposentadoria <= idadeAtual)   throw new Error('Aposentadoria deve ser após a idade atual.');
 
   const perfil         = PERFIS_INSS[perfilId];
+  if (!perfil) throw new Error('Perfil de trabalhador inválido.');
   const anosAteAposentar = idadeAposentadoria - idadeAtual;
   const anoAposentadoria = anoAtual + anosAteAposentar;
   const totalAnosContrib = anosJaContrib + anosAteAposentar;
   const contribMinH      = perfil.contribMinH;
   const contribMinM      = perfil.contribMinM;
-  const contribMin       = sexo === 'F' ? contribMinM : contribMinH;
+  const contribMin       = sexo === 'F'
+    ? contribMinM
+    : (estaEmTransicao && ['clt', 'contribuinte_individual'].includes(perfilId) ? 15 : contribMinH);
   const idadeMinPerfil   = sexo === 'F' ? perfil.idadeMinM : perfil.idadeMinH;
 
   // Média de contribuição: usa mediaContrib se informado, senão salário atual
@@ -313,10 +374,11 @@ function simularINSS(params) {
   const elegibilidade = verificarElegibilidade({
     idadeAposentadoria, sexo, perfilId, totalAnosContrib,
     estaEmTransicao, regraTransicao, anoAposentadoria, anoAtual,
+    anosContrib2019, tempoServicoPublico, tempoCargo,
   });
 
   // ── Cálculo do benefício ──
-  const beneficio = calcularBeneficio(mediaBase, totalAnosContrib, perfilId, sexo);
+  const beneficio = calcularBeneficio(mediaBase, totalAnosContrib, perfilId, sexo, idadeAposentadoria);
 
   // ── Projeção mês a mês (acúmulo de contribuições) ──
   const projecaoAnual = [];
@@ -329,7 +391,7 @@ function simularINSS(params) {
     const pct            = Math.min(60 + anosAcima * 2, 100);
     const benEst         = Math.max(
       INSS_ATUAL.salarioMinimo,
-      Math.min(Math.min(mediaBase, perfil.semTetoINSS ? Infinity : INSS_ATUAL.tetoINSS) * (pct / 100), perfil.semTetoINSS ? Infinity : INSS_ATUAL.tetoINSS)
+      Math.min(Math.min(mediaBase, getTetoPerfil(perfil)) * (pct / 100), getTetoPerfil(perfil))
     );
 
     projecaoAnual.push({
@@ -338,6 +400,7 @@ function simularINSS(params) {
       anosContrib:       anosContribAno,
       percentualMedia:   pct,
       beneficioEstimado: benEst,
+      beneficioLiquido:  calcularIRBeneficioINSS(benEst, idadeAtual + ano),
       pontos:            (idadeAtual + ano) + anosContribAno,
     });
   }
@@ -371,66 +434,100 @@ function simularINSS(params) {
 function verificarElegibilidade(params) {
   const {
     idadeAposentadoria, sexo, perfilId, totalAnosContrib,
-    estaEmTransicao, regraTransicao, anoAposentadoria, anoAtual = new Date().getFullYear(),
+    estaEmTransicao, regraTransicao, anoAposentadoria,
+    anosContrib2019 = null, tempoServicoPublico = null, tempoCargo = null,
   } = params;
 
   const perfil     = PERFIS_INSS[perfilId];
+  if (!perfil) throw new Error('Perfil de trabalhador inválido.');
   const idadeMin   = sexo === 'F' ? perfil.idadeMinM : perfil.idadeMinH;
-  const contribMin = sexo === 'F' ? perfil.contribMinM : perfil.contribMinH;
+  const contribMin = sexo === 'F'
+    ? perfil.contribMinM
+    : (estaEmTransicao && ['clt', 'contribuinte_individual'].includes(perfilId) ? 15 : perfil.contribMinH);
   const resultados = [];
 
-  // ── REGRA PERMANENTE (pós-reforma) ──
   const temIdade   = idadeAposentadoria >= idadeMin;
   const temContrib = totalAnosContrib >= contribMin;
+  const detalhesBase = [
+    { ok: temIdade,   texto: `Idade: ${idadeAposentadoria} anos (mín: ${idadeMin})` },
+    { ok: temContrib, texto: `Contribuição: ${totalAnosContrib} anos (mín: ${contribMin})` },
+  ];
+
+  if (perfilId === 'servidor_publico') {
+    const temServico = Number(tempoServicoPublico) >= 10;
+    const temCargo = Number(tempoCargo) >= 5;
+    detalhesBase.push(
+      { ok: temServico, texto: `Serviço público: ${Number(tempoServicoPublico) || 0} anos (mín: 10)` },
+      { ok: temCargo, texto: `Cargo atual: ${Number(tempoCargo) || 0} anos (mín: 5)` },
+    );
+  }
 
   resultados.push({
-      regra:   perfilId === 'servidor_publico'
-        ? 'Aposentadoria voluntária (RPPS - regra geral)'
+    regra: perfilId === 'servidor_publico'
+      ? 'Aposentadoria voluntária (RPPS - regra geral)'
+      : estaEmTransicao && ['clt', 'contribuinte_individual'].includes(perfilId)
+        ? 'Aposentadoria por idade (regra de transição)'
         : 'Aposentadoria por Idade (regra permanente)',
-    elegivel: temIdade && temContrib,
-    detalhes: [
-      { ok: temIdade,   texto: `Idade: ${idadeAposentadoria} anos (mín: ${idadeMin})` },
-      { ok: temContrib, texto: `Contribuição: ${totalAnosContrib} anos (mín: ${contribMin})` },
-    ],
-    obs: temIdade && temContrib
-      ? `✓ Elegível pela regra permanente.`
-      : !temIdade
-        ? `Precisa de mais ${idadeMin - idadeAposentadoria} anos de idade.`
-        : `Precisa de mais ${contribMin - totalAnosContrib} anos de contribuição.`,
+    elegivel: detalhesBase.every(d => d.ok),
+    detalhes: detalhesBase,
+    obs: detalhesBase.every(d => d.ok)
+      ? '✓ Elegível pela regra indicada.'
+      : 'Ainda falta cumprir ao menos um requisito indicado acima.',
   });
 
-  // ── REGRAS DE TRANSIÇÃO (só para quem contribuía antes de nov/2019) ──
-  const aceitaTransicaoGeral = ['clt', 'contribuinte_individual'].includes(perfilId);
-  if (estaEmTransicao && aceitaTransicaoGeral) {
-
-    // T3 — Por Pontos
-    const pontosNecessarios = getPontosTransicao(anoAposentadoria, sexo);
-    const pontosAtuais      = idadeAposentadoria + totalAnosContrib;
-    const eligT3            = pontosAtuais >= pontosNecessarios && totalAnosContrib >= (sexo === 'F' ? 30 : 35);
-    const limitePontos = sexo === 'F'
-      ? INSS_ATUAL.pontosTransicaoBase.limiteM
-      : INSS_ATUAL.pontosTransicaoBase.limiteH;
+  const transicaoReq = getRequisitosTransicao(perfilId, sexo);
+  if (estaEmTransicao && transicaoReq.aceita) {
+    const pontosNecessarios = getPontosTransicaoPerfil(anoAposentadoria, perfilId, sexo);
+    const pontosAtuais = idadeAposentadoria + totalAnosContrib;
     resultados.push({
-      regra:    `T3 — Por Pontos (${pontosNecessarios >= limitePontos ? 'teto final' : anoAposentadoria})`,
-      elegivel:  eligT3,
+      regra: `T3 — Por Pontos (${pontosNecessarios >= transicaoReq.pontosLimite ? 'teto final' : anoAposentadoria})`,
+      elegivel: pontosAtuais >= pontosNecessarios && totalAnosContrib >= transicaoReq.contribMin,
       detalhes: [
         { ok: pontosAtuais >= pontosNecessarios, texto: `Pontos: ${pontosAtuais} (idade + contribuição) → necessário: ${pontosNecessarios}` },
-        { ok: totalAnosContrib >= (sexo==='F'?30:35), texto: `Contribuição mínima: ${sexo==='F'?30:35} anos` },
+        { ok: totalAnosContrib >= transicaoReq.contribMin, texto: `Contribuição mínima: ${transicaoReq.contribMin} anos` },
       ],
-      obs: `Pontos = idade + anos de contribuição. Limite final: ${sexo === 'F' ? 100 : 105} pontos.`,
+      obs: `Regra de transição por pontos. Limite final: ${transicaoReq.pontosLimite} pontos.`,
     });
 
-    // T4 — Idade Progressiva
-    const idadeMinT4 = getIdadeTransicao(anoAposentadoria, sexo);
-    const eligT4     = idadeAposentadoria >= idadeMinT4 && totalAnosContrib >= (sexo === 'F' ? 15 : 20);
+    const idadeMinT4 = getIdadeTransicaoPerfil(anoAposentadoria, perfilId, sexo);
     resultados.push({
-      regra:    `T4 — Idade Progressiva (${anoAposentadoria})`,
-      elegivel:  eligT4,
+      regra: `T4 — Idade Progressiva (${anoAposentadoria})`,
+      elegivel: idadeAposentadoria >= idadeMinT4 && totalAnosContrib >= transicaoReq.contribMin,
       detalhes: [
-        { ok: idadeAposentadoria >= idadeMinT4,         texto: `Idade: ${idadeAposentadoria} (mín ${anoAposentadoria}: ${formatarAnos(idadeMinT4)})` },
-        { ok: totalAnosContrib >= (sexo==='F'?15:20),   texto: `Contribuição: ${totalAnosContrib} anos` },
+        { ok: idadeAposentadoria >= idadeMinT4, texto: `Idade: ${idadeAposentadoria} (mín ${anoAposentadoria}: ${formatarAnos(idadeMinT4)})` },
+        { ok: totalAnosContrib >= transicaoReq.contribMin, texto: `Contribuição: ${totalAnosContrib} anos (mín: ${transicaoReq.contribMin})` },
       ],
-      obs: `Idade mínima aumenta progressivamente até atingir 65 anos para homens e 62 anos para mulheres.`,
+      obs: `Idade mínima progressiva até ${formatarAnos(transicaoReq.idadeProgressivaLimite)} anos para este perfil.`,
+    });
+
+    const temDado2019 = typeof anosContrib2019 === 'number' && !isNaN(anosContrib2019) && anosContrib2019 > 0;
+    const faltava2019 = temDado2019 ? Math.max(0, transicaoReq.contribMin - anosContrib2019) : null;
+
+    if (transicaoReq.permitePedagio50) {
+      const podePedagio50 = temDado2019 && faltava2019 > 0 && faltava2019 <= 2;
+      const totalPedagio50 = temDado2019 ? transicaoReq.contribMin + faltava2019 * 0.5 : null;
+      resultados.push({
+        regra: 'T5 — Pedágio de 50%',
+        elegivel: podePedagio50 && totalAnosContrib >= totalPedagio50,
+        detalhes: [
+          { ok: temDado2019, texto: temDado2019 ? `Contribuição em 13/11/2019: ${formatarAnos(anosContrib2019)} anos` : 'Informe a contribuição em 13/11/2019' },
+          { ok: podePedagio50, texto: temDado2019 ? `Faltava: ${formatarAnos(faltava2019)} anos (máx: 2)` : 'Depende do tempo que faltava em 13/11/2019' },
+          { ok: temDado2019 && totalAnosContrib >= totalPedagio50, texto: temDado2019 ? `Contribuição exigida: ${formatarAnos(totalPedagio50)} anos` : 'Contribuição exigida depende do dado de 2019' },
+        ],
+        obs: 'Regra sem idade mínima para quem estava a até 2 anos do tempo mínimo em 13/11/2019.',
+      });
+    }
+
+    const totalPedagio100 = temDado2019 ? transicaoReq.contribMin + faltava2019 : null;
+    resultados.push({
+      regra: 'T6 — Pedágio de 100%',
+      elegivel: temDado2019 && idadeAposentadoria >= transicaoReq.idadePedagio100 && totalAnosContrib >= totalPedagio100,
+      detalhes: [
+        { ok: idadeAposentadoria >= transicaoReq.idadePedagio100, texto: `Idade: ${idadeAposentadoria} anos (mín: ${transicaoReq.idadePedagio100})` },
+        { ok: temDado2019, texto: temDado2019 ? `Contribuição em 13/11/2019: ${formatarAnos(anosContrib2019)} anos` : 'Informe a contribuição em 13/11/2019' },
+        { ok: temDado2019 && totalAnosContrib >= totalPedagio100, texto: temDado2019 ? `Contribuição exigida: ${formatarAnos(totalPedagio100)} anos` : 'Contribuição exigida depende do dado de 2019' },
+      ],
+      obs: 'Exige cumprir o dobro do tempo que faltava em 13/11/2019 para atingir o tempo mínimo.',
     });
   } else if (estaEmTransicao) {
     resultados.push({
@@ -439,7 +536,7 @@ function verificarElegibilidade(params) {
       detalhes: [
         { ok: false, texto: 'As regras de transição variam para este perfil e dependem do histórico em 13/11/2019.' },
       ],
-      obs: 'Para este perfil, use o resultado permanente como estimativa inicial e confira o caso no Meu INSS.',
+      obs: 'Use o resultado permanente como estimativa inicial e confira o caso no Meu INSS ou no órgão responsável.',
     });
   }
 
@@ -447,11 +544,10 @@ function verificarElegibilidade(params) {
   return {
     resultados,
     algumElegivel: elegiveisCount > 0,
-    melhorRegra:   resultados.find(r => r.elegivel) || null,
+    melhorRegra: resultados.find(r => r.elegivel) || null,
   };
 }
 
-function anoAtualINSS() { return new Date().getFullYear(); }
 
 /* ════════════════════════════════════════════════════════════
    CENÁRIOS — quando se aposentar mais cedo ou mais tarde
@@ -468,16 +564,18 @@ function gerarCenariosINSS(params) {
   return idades.map(idadeApo => {
     const anosAte    = idadeApo - idadeAtual;
     const totalContr = anosJaContrib + anosAte;
-    const contribMin = sexo === 'F' ? perfil.contribMinM : perfil.contribMinH;
+    const contribMin = sexo === 'F'
+      ? perfil.contribMinM
+      : (estaEmTransicao && ['clt', 'contribuinte_individual'].includes(perfilId) ? 15 : perfil.contribMinH);
     const baseFormula = sexo === 'F'
       ? (perfil.baseFormulaM || 15)
       : (perfil.baseFormulaH || 20);
     const anosAcima  = Math.max(0, totalContr - baseFormula);
     const pct        = Math.min(60 + anosAcima * 2, 100);
-    const tetoPerfil = perfil.semTetoINSS ? Infinity : INSS_ATUAL.tetoINSS;
+    const tetoPerfil = getTetoPerfil(perfil);
     const media      = Math.min(mediaBase, tetoPerfil);
     const ben        = Math.max(INSS_ATUAL.salarioMinimo, Math.min(media * (pct / 100), tetoPerfil));
-    const benLiq     = calcularIRBeneficioINSS(ben);
+    const benLiq     = calcularIRBeneficioINSS(ben, idadeApo);
     const pontos     = idadeApo + totalContr;
     const elegivel   = idadeApo >= idadeMin && totalContr >= contribMin;
 
@@ -519,4 +617,3 @@ function calcularRetornoTotal(beneficioMensal, idadeAposentadoria, sexo, totalCo
 
   return { sobrevida, idadeEsperada: idadeAposentadoria + sobrevida, totalReceber, retornoTotal, multiplicador };
 }
-

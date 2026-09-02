@@ -112,7 +112,7 @@ function inicializarQR() {
     if (e.target.id === 'qr-modal') fecharModalQR();
   });
   document.getElementById('btn-copy-url')?.addEventListener('click', copiarURL);
-  document.getElementById('drawer-copy-link')?.addEventListener('click', copiarURL);
+  document.getElementById('btn-download-qr')?.addEventListener('click', baixarQRCode);
 }
 
 function abrirModalQR() {
@@ -123,7 +123,6 @@ function abrirModalQR() {
   document.body.style.overflow = 'hidden';
 
   const url = urlBase();
-  document.getElementById('qr-url-text').textContent = url;
   gerarQRCode(document.getElementById('qr-wrap'), url, 200, window.QRCode?.CorrectLevel?.M);
   AppState.qrGerado = true;
 }
@@ -153,6 +152,24 @@ async function copiarURL() {
 
   const sr = document.getElementById('sr-live');
   if (sr) sr.textContent = 'Link copiado.';
+}
+
+function baixarQRCode() {
+  const wrap = document.getElementById('qr-wrap');
+  const canvas = wrap?.querySelector('canvas');
+  const img = wrap?.querySelector('img');
+  const href = canvas ? canvas.toDataURL('image/png') : img?.src;
+  if (!href) return;
+
+  const a = document.createElement('a');
+  a.href = href;
+  a.download = 'simula-aposentadoria-qrcode.png';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+
+  const sr = document.getElementById('sr-live');
+  if (sr) sr.textContent = 'QR Code baixado.';
 }
 
 function inicializarDrawer() {
@@ -213,3 +230,60 @@ function inicializarTooltips() {
     el.addEventListener('mouseleave', () => tip.classList.remove('visible'));
   });
 }
+
+/* ════════════════════════════════════════════════════════════
+   SCROLL REVEAL — Intersection Observer
+════════════════════════════════════════════════════════════ */
+function inicializarScrollReveal() {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.querySelectorAll('.reveal').forEach(el => el.classList.add('revealed'));
+    return;
+  }
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.add('revealed'); obs.unobserve(e.target); }
+    });
+  }, { threshold: 0.1, rootMargin: '0px 0px -28px 0px' });
+  document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+}
+
+function revelarPaginaAtiva() {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  setTimeout(() => {
+    document.querySelectorAll('.page.page--active .reveal:not(.revealed)').forEach(el => {
+      if (el.getBoundingClientRect().top < window.innerHeight) el.classList.add('revealed');
+    });
+  }, 60);
+}
+
+/* ════════════════════════════════════════════════════════════
+   CONTADOR ANIMADO
+════════════════════════════════════════════════════════════ */
+function animarContador(el, valorFinal, duracao) {
+  if (!el) return;
+  duracao = duracao || 1300;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    el.textContent = formatarMoeda(valorFinal); return;
+  }
+  const t0 = performance.now();
+  (function step(t) {
+    const p = Math.min((t - t0) / duracao, 1);
+    el.textContent = formatarMoeda(valorFinal * (1 - Math.pow(1 - p, 3)));
+    if (p < 1) requestAnimationFrame(step);
+    else el.textContent = formatarMoeda(valorFinal);
+  })(t0);
+}
+
+// Adiciona scroll reveal ao boot
+const _origBoot = document.addEventListener;
+document.addEventListener('DOMContentLoaded', () => {
+  inicializarScrollReveal();
+});
+
+// Chama revelarPaginaAtiva ao navegar
+const _origNavegar = window.navegarPara;
+window.navegarPara = function(pagina, atualizarHash) {
+  const r = _origNavegar.apply(this, arguments);
+  revelarPaginaAtiva();
+  return r;
+};

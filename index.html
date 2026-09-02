@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0f1117" />
-  <meta name="description" content="Simule uma estimativa da sua aposentadoria pelo INSS — gratuito, sem cadastro." />
+  <meta name="theme-color" content="#09090f" />
+  <meta name="description" content="Simule uma estimativa da sua aposentadoria pela Previdência pública — gratuito, sem cadastro." />
   <title>SimulaAposentadoria</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -63,17 +63,17 @@
 
     <details class="drawer-section">
       <summary>Como funciona a aposentadoria no Brasil</summary>
-      <p>A aposentadoria pública é paga pela Previdência Social. Para a maior parte dos trabalhadores, o cálculo passa pelo INSS, tempo de contribuição, idade mínima e média salarial.</p>
+      <p>A aposentadoria pública é paga pela Previdência Social. Para muitos trabalhadores, o cálculo passa pelo INSS; servidores públicos podem estar vinculados a um regime próprio (RPPS).</p>
     </details>
 
     <details class="drawer-section">
       <summary>Como funciona o sistema</summary>
-      <p>O sistema estima quanto você pode receber pelo INSS com os dados informados. Depois compara esse valor com a renda mensal que você gostaria de ter.</p>
+      <p>O sistema estima quanto você pode receber pela Previdência pública com os dados informados. Depois compara esse valor com a renda mensal que você gostaria de ter.</p>
     </details>
 
     <details class="drawer-section">
       <summary>Regras de aposentadoria</summary>
-      <p>O simulador prioriza as regras permanentes do RGPS e mostra regras gerais de transição para quem já contribuía antes da reforma previdenciária de 2019.</p>
+      <p>O simulador prioriza as regras permanentes do RGPS/INSS e uma estimativa geral para RPPS. Também mostra regras gerais de transição para quem já contribuía antes da reforma previdenciária de 2019.</p>
       <ul>
         <li>Idade mínima por perfil</li>
         <li>Tempo mínimo de contribuição</li>
@@ -121,11 +121,11 @@
 
     <details class="drawer-section">
       <summary>Limitações da simulação</summary>
-      <p>O resultado é uma estimativa educacional. O valor real depende do CNIS, vínculos, salários registrados, regras aplicáveis e análise oficial do INSS. Pedágios de 50% e 100% exigem saber a situação exata em 13/11/2019 e não são calculados nesta versão.</p>
+      <p>O resultado é uma estimativa educacional. O valor real depende do CNIS, vínculos, salários registrados, regime previdenciário e análise oficial do órgão competente. Pedágios de 50% e 100% exigem saber a situação exata em 13/11/2019 e não são calculados nesta versão.</p>
     </details>
 
     <div class="drawer-note">
-      Estimativa educacional. O benefício real depende do CNIS e das regras aplicáveis ao seu caso.
+      Estimativa educacional. O benefício real depende do CNIS, do regime e das regras aplicáveis ao seu caso.
     </div>
   </aside>
 
@@ -138,8 +138,8 @@
       </div>
       <p class="modal-desc">Aponte a câmera do celular para acessar o simulador.</p>
       <div class="qr-box" id="qr-wrap"></div>
-      <div class="qr-url-txt" id="qr-url-text"></div>
       <button class="btn-outline" id="btn-copy-url">Copiar link</button>
+      <button class="btn-outline" id="btn-download-qr">Baixar QR Code</button>
     </div>
   </div>
 
@@ -152,28 +152,27 @@
       <!-- Hero -->
       <section class="hero-landing">
         <div class="hero-landing-inner">
-          <h1 class="hero-landing-title">
-            Descubra quanto pode receber<br/>
-            <span class="gradient-text">na aposentadoria</span>
+          <h1 class="hero-landing-title reveal reveal-d1">
+            Descubra quanto você pode receber <span class="gradient-text">na aposentadoria</span>
           </h1>
-          <p class="hero-landing-sub">
-            Simule em segundos uma estimativa do seu benefício pelo INSS.
+          <p class="hero-landing-sub reveal reveal-d2">
+            Simule em segundos uma estimativa do seu benefício previdenciário.
             Compare com a renda que você gostaria de ter e veja se existe diferença.
           </p>
-          <div class="hero-btns">
+          <div class="hero-btns reveal reveal-d3">
             <button class="btn-hero-primary" onclick="navegarPara('inss')">
               Calcular minha aposentadoria
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
             </button>
           </div>
         </div>
-        <div class="hero-visual" aria-hidden="true">
+        <div class="hero-visual reveal reveal-d2" aria-hidden="true">
           <div class="hero-card-preview">
             <div class="hcp-label">O que o sistema calcula</div>
             <div class="hcp-list">
               <div>
-                <span>INSS</span>
-                <strong>benefício público</strong>
+                <span>Previdência</span>
+                <strong>benefício estimado</strong>
               </div>
               <div>
                 <span>Diferença</span>
@@ -186,12 +185,11 @@
 
       <!-- QR Code para acesso pelo celular -->
       <section class="section-qr-home" aria-labelledby="qr-home-title">
-        <div class="qr-home-card">
+        <div class="qr-home-card reveal">
           <div class="qr-home-copy">
             <span class="qr-home-kicker">Acesso rápido</span>
             <h2 id="qr-home-title">Aponte a câmera do celular</h2>
             <p>Escaneie o QR Code para abrir o simulador no celular, sem cadastro.</p>
-            <div class="qr-home-url" id="qr-home-url"></div>
           </div>
           <div class="qr-home-code" id="qr-home-code" aria-label="QR Code para acessar o SimulaAposentadoria"></div>
         </div>
@@ -201,24 +199,24 @@
       <section class="section-why">
         <div class="section-inner">
           <h2 class="section-title">O que você descobre aqui?</h2>
-          <p class="section-sub">Uma visão simples da sua aposentadoria pelo INSS.</p>
+          <p class="section-sub">Uma visão simples da sua aposentadoria pela Previdência pública.</p>
           <div class="why-grid">
-            <div class="why-card">
+            <div class="why-card reveal">
               <div class="why-icon" aria-hidden="true">01</div>
               <h3>Benefício estimado</h3>
-              <p>Calcula uma estimativa do valor bruto e líquido que você poderia receber do INSS.</p>
+              <p>Calcula uma estimativa do valor bruto e líquido que você poderia receber pela Previdência pública.</p>
             </div>
-            <div class="why-card">
+            <div class="why-card reveal reveal-d1">
               <div class="why-icon" aria-hidden="true">02</div>
               <h3>Requisitos</h3>
               <p>Mostra quais requisitos você já cumpre e o que ainda falta: idade mínima, tempo de contribuição e regra aplicável.</p>
             </div>
-            <div class="why-card">
+            <div class="why-card reveal reveal-d2">
               <div class="why-icon" aria-hidden="true">03</div>
               <h3>Meta de renda</h3>
               <p>Compara o benefício estimado com quanto você gostaria de receber por mês.</p>
             </div>
-            <div class="why-card">
+            <div class="why-card reveal reveal-d3">
               <div class="why-icon" aria-hidden="true">04</div>
               <h3>Próximos passos</h3>
               <p>Indica se a estimativa cobre sua meta ou se existe uma diferença a planejar.</p>
@@ -227,23 +225,44 @@
         </div>
       </section>
 <!-- Como usar -->
+      <section class="section-public">
+        <div class="section-inner">
+          <h2 class="section-title">Uso público e educativo</h2>
+          <p class="section-sub">Uma ferramenta para aproximar o cidadão das regras previdenciárias, com transparência sobre limites e fontes.</p>
+          <div class="public-grid">
+            <div>
+              <strong>Orientação inicial</strong>
+              <span>Ajuda o trabalhador a entender idade, tempo de contribuição e possíveis regras aplicáveis.</span>
+            </div>
+            <div>
+              <strong>Planejamento familiar</strong>
+              <span>Mostra a diferença entre benefício estimado e renda desejada, incentivando planejamento financeiro.</span>
+            </div>
+            <div>
+              <strong>Transparência</strong>
+              <span>Exibe limitações, fontes oficiais e deixa claro que a decisão final pertence ao INSS ou RPPS.</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section class="section-steps">
         <div class="section-inner">
           <h2 class="section-title">Como simular em 3 passos</h2>
           <div class="steps-row">
-            <div class="step-item">
+            <div class="step-item reveal">
               <div class="step-circle">1</div>
               <h3>Informe seu perfil</h3>
               <p>Tipo de trabalhador, sexo, idade atual e idade em que pretende se aposentar.</p>
             </div>
             <div class="step-arrow" aria-hidden="true">→</div>
-            <div class="step-item">
+            <div class="step-item reveal reveal-d1">
               <div class="step-circle">2</div>
               <h3>Informe contribuição e salário</h3>
               <p>Use seus anos de contribuição e salário médio para aproximar o cálculo.</p>
             </div>
             <div class="step-arrow" aria-hidden="true">→</div>
-            <div class="step-item">
+            <div class="step-item reveal reveal-d2">
               <div class="step-circle">3</div>
               <h3>Veja o resultado</h3>
               <p>Veja benefício estimado, regras atendidas, gráficos e diferença para a renda desejada.</p>
@@ -289,7 +308,7 @@
     <main class="page-inner">
       <div class="page-hero">
         <h1 class="page-hero-title">Quanto vou receber de <em>aposentadoria?</em></h1>
-        <p class="page-hero-sub">Estime seu benefício do INSS e veja se ele se aproxima da renda mensal que você deseja ter.</p>
+        <p class="page-hero-sub">Estime seu benefício previdenciário e veja se ele se aproxima da renda mensal que você deseja ter.</p>
         <div class="info-chips">
           <span class="info-chip">Teto INSS: R$ 8.475,55</span>
           <span class="info-chip">Sal. mínimo: R$ 1.621,00</span>
@@ -347,7 +366,7 @@
                 <button type="button" class="tip-btn" data-tooltip="Verifique no Meu INSS (gov.br/meu-inss) com seu CPF.">?</button>
               </label>
               <div class="form-input-wrap">
-                <input type="number" id="inss-anos-contrib" min="0" max="50" value="5" step="1" required />
+                <input type="number" id="inss-anos-contrib" min="0" max="60" value="5" step="1" required />
                 <span class="form-unit">anos</span>
               </div>
             </div>
@@ -357,6 +376,35 @@
               <div class="seg-control" id="inss-transicao" role="group" aria-label="Regra de transição">
                 <button type="button" class="seg-btn" data-val="sim" aria-pressed="false">Sim</button>
                 <button type="button" class="seg-btn seg-btn--active" data-val="nao" aria-pressed="true">Não</button>
+              </div>
+            </div>
+
+            <div class="form-group contextual-field" id="grupo-contrib-2019" hidden>
+              <label class="form-label" for="inss-contrib-2019">
+                Anos contribuídos em 13/11/2019
+                <span class="optional-mark">para pedágios</span>
+                <button type="button" class="tip-btn" data-tooltip="Esse dado permite estimar pedágio de 50% e 100%. Consulte CNIS ou histórico previdenciário.">?</button>
+              </label>
+              <div class="form-input-wrap">
+                <input type="number" id="inss-contrib-2019" min="0" max="45" value="" step="0.5" placeholder="Ex.: 33" />
+                <span class="form-unit">anos</span>
+              </div>
+            </div>
+
+            <div class="form-row contextual-field" id="grupo-rpps" hidden>
+              <div class="form-group">
+                <label class="form-label" for="inss-servico-publico">Serviço público</label>
+                <div class="form-input-wrap">
+                  <input type="number" id="inss-servico-publico" min="0" max="60" value="0" step="1" />
+                  <span class="form-unit">anos</span>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="inss-tempo-cargo">Cargo atual</label>
+                <div class="form-input-wrap">
+                  <input type="number" id="inss-tempo-cargo" min="0" max="40" value="0" step="1" />
+                  <span class="form-unit">anos</span>
+                </div>
               </div>
             </div>
 
@@ -385,7 +433,7 @@
               <label class="form-label" for="inss-renda-desejada">
                 Quanto gostaria de receber por mês?
                 <span class="optional-mark">opcional</span>
-                <button type="button" class="tip-btn" data-tooltip="Opcional. Serve para comparar sua meta de renda com o benefício estimado pelo INSS.">?</button>
+                <button type="button" class="tip-btn" data-tooltip="Opcional. Serve para comparar sua meta de renda com o benefício previdenciário estimado.">?</button>
               </label>
               <div class="form-input-wrap">
                 <span class="form-prefix">R$</span>
@@ -408,12 +456,27 @@
             <p class="empty-hint">Consulte seus anos de contribuição no <a href="https://meu.inss.gov.br" target="_blank" rel="noopener">Meu INSS</a>.</p>
           </div>
           <div id="inss-result-cards" style="display:none">
+            <!-- KPI hero — patrimônio em destaque -->
+            <div class="kpi-hero reveal" id="kpi-hero-card" style="display:none">
+              <span class="kpi-hero-label">Benefício Bruto Estimado</span>
+              <span class="kpi-hero-value" id="kpi-hero-value">—</span>
+              <span class="kpi-hero-sub">Estimativa previdenciária · <span id="kpi-hero-pct"></span> da média de contribuição</span>
+              <div class="kpi-hero-badge" id="kpi-hero-badge"></div>
+            </div>
             <div class="kpi-grid" id="inss-kpis"></div>
-            <div class="report-card" id="inss-complemento-card" style="display:none">
+            <div class="report-card reveal" id="inss-complemento-card" style="display:none">
               <div class="report-top"><h3>Meta de Renda</h3></div>
               <div id="inss-complemento-content"></div>
             </div>
-            <div class="chart-card">
+            <div class="result-actions reveal">
+              <button type="button" class="btn-outline" id="btn-salvar-simulacao">Salvar simulação</button>
+              <button type="button" class="btn-outline" id="btn-imprimir-relatorio">Imprimir / PDF</button>
+            </div>
+            <div class="report-card reveal">
+              <div class="report-top"><h3>Entenda este resultado</h3></div>
+              <div id="inss-explicacao-content"></div>
+            </div>
+            <div class="chart-card reveal">
               <div class="chart-card-top"><h3 class="chart-card-title">Elegibilidade por Regra</h3></div>
               <div id="inss-elegibilidade-content"></div>
             </div>
@@ -449,7 +512,11 @@
             </div>
             <div class="aviso-legal">
               <strong>ℹ Informações importantes</strong><br/>
-              Esta simulação usa a fórmula oficial da EC 103/2019 e dados INSS 2026. O benefício real depende do seu CNIS — consulte o <a href="https://meu.inss.gov.br" target="_blank" rel="noopener">Meu INSS</a> com seu CPF. Considere consultar um advogado previdenciário para seu caso específico.
+              Esta simulação usa regras gerais da EC 103/2019 e dados de referência de 2026. O benefício real depende do CNIS, do regime previdenciário, do vínculo e da análise oficial do órgão competente. Considere consultar o Meu INSS ou o RH/unidade gestora do RPPS e um especialista previdenciário para seu caso específico.
+            </div>
+            <div class="report-card">
+              <div class="report-top"><h3>Limitações da versão apresentada</h3></div>
+              <div id="inss-limitacoes-content"></div>
             </div>
           </div>
         </section>
@@ -464,9 +531,9 @@
     <div class="footer-inner">
       <div class="footer-brand">
         <span class="logo-mark" aria-hidden="true">◈</span>
-        <strong>SimulaAposentadoria</strong> v8
+        <strong>SimulaAposentadoria</strong> v9
       </div>
-      <p>Estimativa educacional — não substitui análise oficial do INSS.</p>
+      <p>Estimativa educacional — não substitui análise oficial do órgão previdenciário competente.</p>
       <p>Referências: <a href="https://www.gov.br/inss/pt-br/direitos-e-deveres/aposentadorias/regras-de-aposentadorias" target="_blank" rel="noopener">gov.br/INSS</a> · <a href="https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/tabelas/2026" target="_blank" rel="noopener">Receita Federal</a> · Chart.js · QRCode.js</p>
     </div>
   </footer>
